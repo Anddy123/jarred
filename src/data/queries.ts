@@ -1,5 +1,14 @@
 import "server-only";
+import { asc } from "drizzle-orm";
 import { cacheLife } from "next/cache";
+import { getDb, schema } from "@/db";
+import {
+  rowToAvailability,
+  rowToPromoCode,
+  rowToService,
+  rowToSiteContent,
+  rowToTestimonial,
+} from "@/db/mappers";
 import { buildBookingDays, nextWeekday } from "./schedule";
 import * as seed from "./seed";
 import type {
@@ -13,36 +22,76 @@ import type {
   Testimonial,
 } from "./types";
 
-// Every read goes through this file. It returns seed data until the database exists.
+// Every read goes through this file. Bodies query Postgres via Drizzle; the
+// return shapes are kept byte-identical to the former seed objects so every
+// caller renders unchanged. Writes (admin edits) use the service-role client
+// in later tickets; these reads go through the same connection, which has
+// service-role access locally, so RLS public-read rules don't hide data here.
 
 export async function getAllServices(): Promise<Service[]> {
-  return seed.services;
+  const rows = await getDb()
+    .select()
+    .from(schema.services)
+    .orderBy(asc(schema.services.sort));
+  return rows.map(rowToService);
 }
 
 export async function getLiveServices(): Promise<Service[]> {
-  return seed.services.filter((service) => service.live);
+  return (await getAllServices()).filter((service) => service.live);
 }
 
 export async function getPromoCodes(): Promise<PromoCode[]> {
-  return seed.promoCodes;
+  const rows = await getDb()
+    .select()
+    .from(schema.promoCodes)
+    .orderBy(asc(schema.promoCodes.sort));
+  return rows.map(rowToPromoCode);
 }
 
 export async function getSiteContent(): Promise<SiteContent> {
-  return seed.siteContent;
+  const [row] = await getDb().select().from(schema.siteContent).limit(1);
+  if (!row) {
+    throw new Error("site_content has not been seeded");
+  }
+  return rowToSiteContent(row);
 }
 
 export async function getTestimonials(): Promise<Testimonial[]> {
-  return seed.testimonials;
+  const rows = await getDb()
+    .select()
+    .from(schema.testimonials)
+    .orderBy(asc(schema.testimonials.sort));
+  return rows.map(rowToTestimonial);
+}
+
+async function readAvailability() {
+  const db = getDb();
+  const [row] = await db.select().from(schema.availability).limit(1);
+  if (!row) {
+    throw new Error("availability has not been seeded");
+  }
+  const timeOffRows = await db
+    .select()
+    .from(schema.timeOff)
+    .orderBy(asc(schema.timeOff.sort));
+  return { row, timeOffRows };
 }
 
 export async function getAvailability(): Promise<Availability> {
-  return seed.availability;
+  const { row, timeOffRows } = await readAvailability();
+  return rowToAvailability(row, timeOffRows);
 }
 
 export async function getBookingDays(): Promise<BookingDay[]> {
   "use cache";
   cacheLife("minutes");
-  return buildBookingDays(new Date());
+  const { row } = await readAvailability();
+  const config = {
+    slotTimes: row.slotTimes,
+    bookedSlots: row.bookedSlots,
+    minimumNoticeHours: row.minimumNoticeHours,
+  };
+  return buildBookingDays(new Date(), 7, config);
 }
 
 export async function getNextOpenSlot(): Promise<string | null> {
@@ -53,6 +102,9 @@ export async function getNextOpenSlot(): Promise<string | null> {
   return null;
 }
 
+// Portal is per-client data with no table in #1's scope (clients arrive in #2,
+// pack balances/sessions in #4/#5). It stays backed by the seed demo client
+// until those tickets introduce the owning tables.
 export async function getPortalToday(): Promise<PortalToday> {
   "use cache";
   cacheLife("minutes");
@@ -67,10 +119,13 @@ export async function getPortalToday(): Promise<PortalToday> {
 }
 
 export async function getContentSections(): Promise<ContentSection[]> {
-  const site = seed.siteContent;
-  const [testimonial] = seed.testimonials;
+  const [site, [testimonial], services] = await Promise.all([
+    getSiteContent(),
+    getTestimonials(),
+    getAllServices(),
+  ]);
   const [faq] = site.faqs;
-  const expiryDays = Math.max(...seed.services.map((s) => s.expiryDays));
+  const expiryDays = Math.max(...services.map((s) => s.expiryDays));
 
   return [
     {
