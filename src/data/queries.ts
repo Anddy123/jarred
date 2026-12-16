@@ -9,6 +9,7 @@ import {
   rowToSiteContent,
   rowToTestimonial,
 } from "@/db/mappers";
+import { CONTENT_LIMITS } from "./content-input";
 import { buildBookingDays, nextWeekday } from "./schedule";
 import * as seed from "./seed";
 import type {
@@ -119,39 +120,76 @@ export async function getPortalToday(): Promise<PortalToday> {
 }
 
 export async function getContentSections(): Promise<ContentSection[]> {
-  const [site, [testimonial], services] = await Promise.all([
+  const [site, [testimonial]] = await Promise.all([
     getSiteContent(),
     getTestimonials(),
-    getAllServices(),
   ]);
   const [faq] = site.faqs;
-  const expiryDays = Math.max(...services.map((s) => s.expiryDays));
 
+  // Each field carries a stable `key` that the save action's Zod schema
+  // (content-input.ts) validates against; the char limits mirror CONTENT_LIMITS
+  // there. Keys are the single source of truth tying the editor to the action.
   return [
     {
       name: "Hero",
       kicker: site.hero.kicker,
+      photo: {
+        target: { slot: "hero" },
+        url: site.hero.photoUrl,
+        label: "Hero photo",
+      },
       fields: [
-        { label: "Headline", value: site.hero.headline, max: 40, rows: 3 },
         {
-          label: "Subheadline",
-          value: site.hero.subheadline,
-          max: 180,
+          key: "heroHeadline",
+          label: "Headline",
+          value: site.hero.headline,
+          max: CONTENT_LIMITS.heroHeadline,
           rows: 3,
         },
-        { label: "Button text", value: site.hero.cta, max: 28, rows: 1 },
+        {
+          key: "heroSubheadline",
+          label: "Subheadline",
+          value: site.hero.subheadline,
+          max: CONTENT_LIMITS.heroSubheadline,
+          rows: 3,
+        },
+        {
+          key: "heroCta",
+          label: "Button text",
+          value: site.hero.cta,
+          max: CONTENT_LIMITS.heroCta,
+          rows: 1,
+        },
       ],
     },
     {
       name: "About",
       kicker: "Meet your coach",
+      photo: {
+        target: { slot: "coach" },
+        url: site.coach.photoUrl,
+        label: "Coach portrait",
+      },
       fields: [
-        { label: "Your name", value: site.coach.name, max: 30, rows: 1 },
-        { label: "Bio", value: site.coach.bio, max: 400, rows: 5 },
         {
+          key: "coachName",
+          label: "Your name",
+          value: site.coach.name,
+          max: CONTENT_LIMITS.coachName,
+          rows: 1,
+        },
+        {
+          key: "coachBio",
+          label: "Bio",
+          value: site.coach.bio,
+          max: CONTENT_LIMITS.coachBio,
+          rows: 5,
+        },
+        {
+          key: "coachCredentials",
           label: "Credentials (comma separated)",
           value: site.coach.credentials.join(", "),
-          max: 120,
+          max: CONTENT_LIMITS.coachCredentials,
           rows: 1,
         },
       ],
@@ -159,18 +197,31 @@ export async function getContentSections(): Promise<ContentSection[]> {
     {
       name: "Results",
       kicker: "Client results",
+      photo: {
+        target: { slot: "testimonial", testimonialId: testimonial.id },
+        url: testimonial.photoUrl,
+        label: "Client photo",
+      },
       fields: [
         {
+          key: "resultHeadline",
           label: "Result headline",
           value: testimonial.result,
-          max: 24,
+          max: CONTENT_LIMITS.resultHeadline,
           rows: 1,
         },
-        { label: "Client quote", value: testimonial.quote, max: 220, rows: 3 },
         {
+          key: "resultQuote",
+          label: "Client quote",
+          value: testimonial.quote,
+          max: CONTENT_LIMITS.resultQuote,
+          rows: 3,
+        },
+        {
+          key: "resultAttribution",
           label: "Client name · program",
           value: testimonial.attribution,
-          max: 40,
+          max: CONTENT_LIMITS.resultAttribution,
           rows: 1,
         },
       ],
@@ -179,8 +230,20 @@ export async function getContentSections(): Promise<ContentSection[]> {
       name: "FAQ",
       kicker: "Questions",
       fields: [
-        { label: "Question", value: faq.question, max: 80, rows: 1 },
-        { label: "Answer", value: faq.answer, max: 300, rows: 3 },
+        {
+          key: "faqQuestion",
+          label: "Question",
+          value: faq.question,
+          max: CONTENT_LIMITS.faqQuestion,
+          rows: 1,
+        },
+        {
+          key: "faqAnswer",
+          label: "Answer",
+          value: faq.answer,
+          max: CONTENT_LIMITS.faqAnswer,
+          rows: 3,
+        },
       ],
     },
     {
@@ -188,16 +251,11 @@ export async function getContentSections(): Promise<ContentSection[]> {
       kicker: "Policies",
       fields: [
         {
+          key: "cancellationPolicy",
           label: "Cancellation policy",
           value: site.cancellationPolicy,
-          max: 300,
+          max: CONTENT_LIMITS.cancellationPolicy,
           rows: 3,
-        },
-        {
-          label: "Pack expiry note",
-          value: `Packs expire ${expiryDays} days after purchase.`,
-          max: 120,
-          rows: 2,
         },
       ],
     },
@@ -206,15 +264,24 @@ export async function getContentSections(): Promise<ContentSection[]> {
       kicker: "Get in touch",
       fields: [
         {
-          label: "Gym name & area",
-          value: `${site.gymName}, ${site.gymArea}, Phoenix`,
-          max: 60,
+          key: "gymName",
+          label: "Gym name",
+          value: site.gymName,
+          max: CONTENT_LIMITS.gymName,
           rows: 1,
         },
         {
+          key: "gymArea",
+          label: "Area",
+          value: site.gymArea,
+          max: CONTENT_LIMITS.gymArea,
+          rows: 1,
+        },
+        {
+          key: "instagram",
           label: "Instagram handle",
           value: site.instagram,
-          max: 30,
+          max: CONTENT_LIMITS.instagram,
           rows: 1,
         },
       ],

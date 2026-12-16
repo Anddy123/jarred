@@ -1,7 +1,11 @@
 "use client";
 
 import { Tabs, TabsList, TabsPanel, TabsTab } from "@ui-sdk/react/tabs";
-import { useState } from "react";
+import { useActionState, useState } from "react";
+import {
+  type ActionResult,
+  saveContentAction,
+} from "@/app/admin/content/actions";
 import { AdminHeader } from "@/components/admin/admin-shell";
 import { Button } from "@/components/ui/button";
 import { MonoLabel } from "@/components/ui/mono-label";
@@ -15,40 +19,69 @@ export function ContentEditor({
   initialSections: ContentSection[];
 }) {
   const [sections, setSections] = useState(initialSections);
-  const [published, setPublished] = useState(true);
+  // Number of edits made since the last successful save. Comparing it to the
+  // edit count captured at save time tells us if the draft is dirty, without an
+  // effect (React's "adjust state during render" pattern).
+  const [edits, setEdits] = useState(0);
+  // The edit count as of the last clean state (initial load counts as clean).
+  const [savedAtEdits, setSavedAtEdits] = useState(0);
+  const [state, formAction, pending] = useActionState<
+    ActionResult | undefined,
+    FormData
+  >(saveContentAction, undefined);
 
-  function updateField(sectionName: string, label: string, value: string) {
+  // When a save succeeds, record the current edit count so dirtiness resets
+  // (done during render, not in an effect).
+  if (state?.ok && savedAtEdits !== edits) {
+    setSavedAtEdits(edits);
+  }
+  const dirty = savedAtEdits !== edits;
+
+  function updateField(sectionName: string, key: string, value: string) {
     setSections((current) =>
       current.map((section) =>
         section.name === sectionName
           ? {
               ...section,
               fields: section.fields.map((field) =>
-                field.label === label ? { ...field, value } : field,
+                field.key === key ? { ...field, value } : field,
               ),
             }
           : section,
       ),
     );
-    setPublished(false);
+    setEdits((n) => n + 1);
   }
+
+  const status: { tone: "success" | "warning"; text: string } =
+    state && !state.ok
+      ? { tone: "warning", text: state.message ?? "Could not save" }
+      : dirty
+        ? { tone: "warning", text: "Draft · not published" }
+        : { tone: "success", text: state?.ok ? "Published" : "Live" };
 
   return (
     <>
       <AdminHeader kicker="Website" title="Site content">
         <div className="flex flex-wrap items-center gap-[12px]">
-          <MonoLabel
-            size="sm"
-            role="status"
-            tone={published ? "success" : "warning"}
-          >
-            {published ? "Live" : "Draft · not published"}
+          <MonoLabel size="sm" role="status" tone={status.tone}>
+            {status.text}
           </MonoLabel>
-          <Button className="px-[24px]" onClick={() => setPublished(true)}>
-            Publish changes
+          <Button
+            type="submit"
+            form="content-form"
+            className="px-[24px]"
+            disabled={pending}
+          >
+            {pending ? "Publishing…" : "Publish changes"}
           </Button>
         </div>
       </AdminHeader>
+
+      {/* The save form: hidden inputs rendered by SectionFields (associated via
+          form="content-form") carry every field's value, so one Publish saves
+          all sections at once. */}
+      <form id="content-form" action={formAction} className="hidden" />
 
       <Tabs defaultValue={sections[0].name}>
         <TabsList
@@ -70,12 +103,13 @@ export function ContentEditor({
           <TabsPanel
             key={section.name}
             value={section.name}
+            keepMounted
             className="flex flex-wrap items-start gap-[24px]"
           >
             <SectionFields
               section={section}
-              onFieldChange={(label, value) =>
-                updateField(section.name, label, value)
+              onFieldChange={(key, value) =>
+                updateField(section.name, key, value)
               }
             />
             <PhonePreview section={section} />

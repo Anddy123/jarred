@@ -66,6 +66,7 @@ describe("data layer reads from the database", () => {
     const sections = await getContentSections();
     const hero = sections.find((s) => s.name === "Hero")!;
     expect(hero.fields[0]).toEqual({
+      key: "heroHeadline",
       label: "Headline",
       value: seed.siteContent.hero.headline,
       max: 40,
@@ -73,5 +74,8 @@ describe("data layer reads from the database", () => {
     });
     // Char limits live in the derivation, not the DB.
     expect(sections.every((s) => s.fields.every((f) => f.max > 0))).toBe(true);
+    // Each photo-owning section exposes its upload target + current URL.
+    expect(hero.photo?.target).toEqual({ slot: "hero" });
+    expect(hero.photo?.url).toBe(seed.siteContent.hero.photoUrl);
   });
 });
