@@ -110,14 +110,23 @@ export interface Availability {
 }
 
 export interface ContentField {
+  /** Stable form key the save action validates against (see content-input). */
+  key: string;
   label: string;
   value: string;
   max: number;
   rows: number;
 }
 
+/** Which photo this section's upload slot targets, if any. */
+export type ContentPhotoSlot =
+  | { slot: "hero" }
+  | { slot: "coach" }
+  | { slot: "testimonial"; testimonialId: string };
+
 export interface ContentSection {
   name: string;
   kicker: string;
   fields: ContentField[];
+  photo?: { target: ContentPhotoSlot; url: string | null; label: string };
 }

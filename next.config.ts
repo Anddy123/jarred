@@ -1,6 +1,13 @@
 import { withSentryConfig } from "@sentry/nextjs/config";
 import type { NextConfig } from "next";
 
+// Coach photos are served from the Supabase Storage public bucket. Allow that
+// origin so next/image can optimise them. Derived from NEXT_PUBLIC_SUPABASE_URL
+// (local: http://127.0.0.1:54321).
+const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
+  ? new URL(process.env.NEXT_PUBLIC_SUPABASE_URL)
+  : null;
+
 const nextConfig: NextConfig = {
   /* config options here */
   experimental: {
@@ -8,6 +15,18 @@ const nextConfig: NextConfig = {
   },
   cacheComponents: true,
   partialPrefetching: true,
+  images: {
+    remotePatterns: supabaseUrl
+      ? [
+          {
+            protocol: supabaseUrl.protocol.replace(":", "") as "http" | "https",
+            hostname: supabaseUrl.hostname,
+            port: supabaseUrl.port,
+            pathname: "/storage/v1/object/public/**",
+          },
+        ]
+      : [],
+  },
   turbopack: {
     rules: {
       "*.css": {
