@@ -20,8 +20,15 @@ test("turning a day off hides its hours and marks the page unsaved", async ({
   await expect(monday.getByLabel("Monday start 1")).toHaveCount(0);
   await expect(page.getByText("Unsaved changes")).toBeVisible();
 
+  // Save posts to the owner-gated server action. Auth (#2) is not wired yet,
+  // so the owner check fails closed and the status reports it rather than
+  // flipping to "Saved". When #2 lands and signs the coach in, this becomes
+  // the "Saved · clients see these times" assertion again.
   await page.getByRole("button", { name: "Save availability" }).click();
-  await expect(status).toBeVisible();
+  await expect(status).toHaveCount(0);
+  await expect(
+    page.getByText("You must be signed in as the coach to save."),
+  ).toBeVisible();
 });
 
 test("changing a booking rule marks the page unsaved", async ({ page }) => {
