@@ -1,6 +1,5 @@
 import { AdminHeader } from "@/components/admin/admin-shell";
 import { AvailabilityEditor } from "@/components/admin/availability/availability-editor";
-import { TimeOff } from "@/components/admin/availability/time-off";
 import { getAvailability } from "@/data/queries";
 
 export default async function AvailabilityPage() {
@@ -17,9 +16,11 @@ export default async function AvailabilityPage() {
           Google Calendar synced · busy times blocked automatically
         </div>
       </AdminHeader>
-      <AvailabilityEditor initialDays={days} initialRules={rules}>
-        <TimeOff entries={timeOff} />
-      </AvailabilityEditor>
+      <AvailabilityEditor
+        initialDays={days}
+        initialRules={rules}
+        initialTimeOff={timeOff}
+      />
     </>
   );
 }
