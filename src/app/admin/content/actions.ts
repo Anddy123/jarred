@@ -7,8 +7,8 @@ import {
 } from "@/data/content-input";
 import { saveContent, type PhotoTarget, setSitePhotoUrl } from "@/data/mutations";
 import { uploadCoachPhoto } from "@/data/photo-storage";
+import { NotOwnerError, requireOwner } from "@/lib/auth/owner";
 import { ImageValidationError } from "@/lib/images";
-import { NotOwnerError, requireOwner } from "@/lib/require-owner";
 
 // Server actions for the admin content editor. Every action is owner-gated and
 // Zod-validated at the boundary (a server action is reachable by raw POST, so
