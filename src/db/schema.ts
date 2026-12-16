@@ -6,7 +6,10 @@ import {
   pgPolicy,
   pgTable,
   text,
+  timestamp,
+  uuid,
 } from "drizzle-orm/pg-core";
+import { authenticatedRole } from "drizzle-orm/supabase";
 import type { DayHours, Faq, Service, SiteContent } from "../data/types";
 
 // Public-read policy helper: anon + authenticated may SELECT rows matching `using`.
@@ -123,4 +126,51 @@ export const timeOff = pgTable(
     sort: integer("sort").notNull().default(0),
   },
   () => [publicRead("time_off_public_read")],
+).enableRLS();
+
+// clients -------------------------------------------------------------------
+// A client record linked to its Supabase auth user (#2). `userId` holds the
+// `auth.users` id. We deliberately do NOT declare a DB-level foreign key to
+// `auth.users`: that table is managed by GoTrue in the `auth` schema and is
+// absent from a plain `CREATE DATABASE` (our ephemeral test DBs), so an FK
+// would make the migration unreplayable there. Uniqueness enforces one client
+// row per auth user instead.
+//
+// RLS: an authenticated client may read/write ONLY its own row (auth.uid() =
+// user_id). The owner/coach performs cross-client writes through the
+// service-role client, which bypasses RLS entirely (see admin.ts / 05-auth.md).
+export const clients = pgTable(
+  "clients",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: uuid("user_id").notNull().unique(),
+    email: text("email").notNull(),
+    name: text("name"),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => [
+    pgPolicy("clients_select_own", {
+      for: "select",
+      to: authenticatedRole,
+      using: sql`(select auth.uid()) = ${table.userId}`,
+    }),
+    pgPolicy("clients_insert_own", {
+      for: "insert",
+      to: authenticatedRole,
+      withCheck: sql`(select auth.uid()) = ${table.userId}`,
+    }),
+    pgPolicy("clients_update_own", {
+      for: "update",
+      to: authenticatedRole,
+      using: sql`(select auth.uid()) = ${table.userId}`,
+      withCheck: sql`(select auth.uid()) = ${table.userId}`,
+    }),
+    pgPolicy("clients_delete_own", {
+      for: "delete",
+      to: authenticatedRole,
+      using: sql`(select auth.uid()) = ${table.userId}`,
+    }),
+  ],
 ).enableRLS();

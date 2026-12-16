@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { SignOutButton } from "@/components/auth/sign-out-button";
 import { BrandMark } from "@/components/brand-mark";
 import { MonoLabel } from "@/components/ui/mono-label";
 import { AdminNav } from "./admin-nav";
@@ -24,12 +25,15 @@ export function AdminShell({
           </MonoLabel>
         </div>
         <AdminNav />
-        <Link
-          href="/"
-          className="press mt-auto px-[10px] py-[11px] text-[14px] text-muted"
-        >
-          View live site ↗
-        </Link>
+        <div className="mt-auto flex flex-col gap-[8px] px-[10px]">
+          <Link
+            href="/"
+            className="press py-[11px] text-[14px] text-muted"
+          >
+            View live site ↗
+          </Link>
+          <SignOutButton className="press type-label-sm self-start text-muted [--press-scale:0.95] [--press-time:140ms] hover:text-text" />
+        </div>
       </aside>
       <main className="min-w-0 flex-[999_1_560px] px-[clamp(20px,3vw,40px)] pt-[32px] pb-[64px]">
         {children}

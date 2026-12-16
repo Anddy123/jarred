@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { drizzle } from "drizzle-orm/postgres-js";
 import postgres from "postgres";
@@ -16,12 +16,30 @@ const BASE_URL =
   process.env.DATABASE_URL ??
   "postgresql://postgres:postgres@127.0.0.1:54322/postgres";
 
-const MIGRATION_PATH = join(
-  process.cwd(),
-  "supabase",
-  "migrations",
-  "0000_foundation.sql",
-);
+const MIGRATIONS_DIR = join(process.cwd(), "supabase", "migrations");
+
+// A plain `CREATE DATABASE` has no Supabase `auth` schema, so migrations that
+// reference auth.uid()/auth.jwt() (e.g. the clients RLS policies, #2) can't be
+// applied. Install a minimal GoTrue-compatible shim first: auth.uid() reads the
+// uuid from the `request.jwt.claims` GUC exactly like Supabase's real function,
+// so RLS behaves identically under test. See 03/05 in the impl notes.
+const AUTH_SHIM = `
+  CREATE SCHEMA IF NOT EXISTS auth;
+  CREATE OR REPLACE FUNCTION auth.uid() RETURNS uuid
+    LANGUAGE sql STABLE AS $$
+      SELECT nullif(current_setting('request.jwt.claims', true)::json ->> 'sub', '')::uuid
+    $$;
+  CREATE OR REPLACE FUNCTION auth.jwt() RETURNS jsonb
+    LANGUAGE sql STABLE AS $$
+      SELECT coalesce(current_setting('request.jwt.claims', true), '{}')::jsonb
+    $$;
+`;
+
+function orderedMigrations(): string[] {
+  return readdirSync(MIGRATIONS_DIR)
+    .filter((f) => f.endsWith(".sql"))
+    .sort();
+}
 
 function adminUrl(): string {
   // Connect to the maintenance DB to run CREATE/DROP DATABASE.
@@ -55,13 +73,17 @@ export async function createEphemeralDb(): Promise<EphemeralDb> {
   const client = postgres(url, { max: 1 });
   const db = drizzle(client, { schema });
   try {
-    // Drizzle emits statements separated by a breakpoint marker; apply as one
-    // batch so RLS ships with each table exactly as the migration file reads.
-    const sql = readFileSync(MIGRATION_PATH, "utf8").replace(
-      /--> statement-breakpoint/g,
-      "",
-    );
-    await client.unsafe(sql);
+    await client.unsafe(AUTH_SHIM);
+    // Apply every migration in order. Drizzle emits statements separated by a
+    // breakpoint marker; strip it so each file applies as one batch and RLS
+    // ships with each table exactly as the migration reads.
+    for (const name of orderedMigrations()) {
+      const sql = readFileSync(join(MIGRATIONS_DIR, name), "utf8").replace(
+        /--> statement-breakpoint/g,
+        "",
+      );
+      await client.unsafe(sql);
+    }
     await seedDatabase(db);
   } finally {
     await client.end();

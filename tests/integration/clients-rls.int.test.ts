@@ -1,0 +1,168 @@
+import { randomUUID } from "node:crypto";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import postgres from "postgres";
+import { afterAll, beforeAll, describe, expect, test } from "vitest";
+
+// Integration test for the `clients` table RLS contract (#2):
+//   - an authenticated client may read/write ONLY its own row (auth.uid() = user_id)
+//   - another authenticated client cannot see or mutate that row
+//   - the service-role path (RLS bypass) has full access
+//
+// RLS is observed through the Postgres role + JWT-claim seam exactly as GoTrue
+// drives it in production: we `SET ROLE authenticated` and set
+// `request.jwt.claims` so `auth.uid()` returns the acting user. The global-setup
+// ephemeral DB has no `auth` schema (plain CREATE DATABASE), so this suite
+// stands up its own ephemeral DB with a minimal auth shim (auth.uid reading the
+// JWT claim) before applying the real migrations. See 03/05 in the impl notes.
+
+const BASE_URL =
+  process.env.TEST_DATABASE_URL ??
+  "postgresql://postgres:postgres@127.0.0.1:54322/postgres";
+
+const MIGRATIONS = ["0000_foundation.sql", "0001_clients_auth.sql"];
+
+// Minimal GoTrue-compatible auth shim: auth.uid() reads the uuid from the
+// `request.jwt.claims` GUC the way Supabase's real function does.
+const AUTH_SHIM = `
+  CREATE SCHEMA IF NOT EXISTS auth;
+  CREATE OR REPLACE FUNCTION auth.uid() RETURNS uuid
+    LANGUAGE sql STABLE AS $$
+      SELECT nullif(current_setting('request.jwt.claims', true)::json ->> 'sub', '')::uuid
+    $$;
+  CREATE OR REPLACE FUNCTION auth.jwt() RETURNS jsonb
+    LANGUAGE sql STABLE AS $$
+      SELECT coalesce(current_setting('request.jwt.claims', true), '{}')::jsonb
+    $$;
+`;
+
+function adminUrl(): string {
+  const url = new URL(BASE_URL);
+  url.pathname = "/postgres";
+  return url.toString();
+}
+
+function readMigration(name: string): string {
+  const sql = readFileSync(
+    join(process.cwd(), "supabase", "migrations", name),
+    "utf8",
+  );
+  return sql.replace(/--> statement-breakpoint/g, "");
+}
+
+type Tx = postgres.TransactionSql<Record<string, never>>;
+
+/** Run a block acting as a specific authenticated user id, inside a role switch. */
+async function asUser<T>(
+  client: postgres.Sql,
+  userId: string | null,
+  fn: (sql: Tx) => Promise<T>,
+): Promise<T> {
+  return client.begin(async (tx) => {
+    const claims = userId
+      ? JSON.stringify({ sub: userId, role: "authenticated" })
+      : "{}";
+    await tx.unsafe(`SET LOCAL ROLE authenticated`);
+    await tx.unsafe(`SELECT set_config('request.jwt.claims', $1, true)`, [
+      claims,
+    ]);
+    return fn(tx);
+  }) as Promise<T>;
+}
+
+let dbName: string;
+let dbUrl: string;
+let root: postgres.Sql; // service-role-equivalent superuser connection
+
+const userA = randomUUID();
+const userB = randomUUID();
+
+beforeAll(async () => {
+  dbName = `test_${randomUUID().replace(/-/g, "")}`;
+  const admin = postgres(adminUrl(), { max: 1 });
+  try {
+    await admin.unsafe(`CREATE DATABASE "${dbName}"`);
+  } finally {
+    await admin.end();
+  }
+
+  const url = new URL(BASE_URL);
+  url.pathname = `/${dbName}`;
+  dbUrl = url.toString();
+
+  root = postgres(dbUrl, { max: 1 });
+  await root.unsafe(AUTH_SHIM);
+  for (const m of MIGRATIONS) {
+    await root.unsafe(readMigration(m));
+  }
+  // Let the authenticated role reach the table (Supabase auto-grants this; our
+  // blank DB doesn't, so grant it explicitly for the test).
+  await root.unsafe(`GRANT USAGE ON SCHEMA public TO authenticated`);
+  await root.unsafe(
+    `GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE public.clients TO authenticated`,
+  );
+}, 60000);
+
+afterAll(async () => {
+  if (root) await root.end();
+  const admin = postgres(adminUrl(), { max: 1 });
+  try {
+    await admin.unsafe(`DROP DATABASE IF EXISTS "${dbName}" WITH (FORCE)`);
+  } finally {
+    await admin.end();
+  }
+});
+
+describe("clients table RLS", () => {
+  test("a client can insert and read back only its own row", async () => {
+    await asUser(root, userA, async (tx) => {
+      await tx`INSERT INTO clients (user_id, email, name) VALUES (${userA}, ${"a@example.com"}, ${"Client A"})`;
+      const rows = await tx`SELECT user_id, email FROM clients`;
+      expect(rows).toHaveLength(1);
+      expect(rows[0].email).toBe("a@example.com");
+    });
+  });
+
+  test("a client cannot read another client's row", async () => {
+    // Seed B's row via the RLS-bypassing root connection (acts as the owner /
+    // service-role provisioning path).
+    await root`INSERT INTO clients (user_id, email, name) VALUES (${userB}, ${"b@example.com"}, ${"Client B"})`;
+
+    await asUser(root, userA, async (tx) => {
+      const rows = await tx`SELECT user_id FROM clients`;
+      // A sees only its own row even though two rows exist.
+      expect(rows.map((r) => r.user_id)).toEqual([userA]);
+    });
+  });
+
+  test("a client cannot insert a row owned by someone else", async () => {
+    await expect(
+      asUser(root, userA, async (tx) => {
+        await tx`INSERT INTO clients (user_id, email) VALUES (${userB}, ${"spoof@example.com"})`;
+      }),
+    ).rejects.toThrow();
+  });
+
+  test("a client cannot update another client's row", async () => {
+    await asUser(root, userA, async (tx) => {
+      const result = await tx`UPDATE clients SET name = ${"hacked"} WHERE user_id = ${userB}`;
+      // RLS makes B's row invisible to A, so the UPDATE matches nothing.
+      expect(result.count).toBe(0);
+    });
+
+    const [b] = await root`SELECT name FROM clients WHERE user_id = ${userB}`;
+    expect(b.name).toBe("Client B");
+  });
+
+  test("an unauthenticated (no-claim) client sees no rows", async () => {
+    await asUser(root, null, async (tx) => {
+      const rows = await tx`SELECT user_id FROM clients`;
+      expect(rows).toHaveLength(0);
+    });
+  });
+
+  test("the service-role path (RLS bypass) sees every client row", async () => {
+    const rows = await root`SELECT user_id FROM clients ORDER BY email`;
+    expect(rows.map((r) => r.user_id).sort()).toEqual([userA, userB].sort());
+  });
+});

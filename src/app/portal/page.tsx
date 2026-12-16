@@ -1,9 +1,11 @@
 import type { Metadata } from "next";
+import { SignOutButton } from "@/components/auth/sign-out-button";
 import { InfoCard } from "@/components/portal/info-card";
 import { PortalNav } from "@/components/portal/portal-nav";
 import { WeekStrip } from "@/components/portal/week-strip";
 import { WorkoutCard } from "@/components/portal/workout-card";
 import { MonoLabel } from "@/components/ui/mono-label";
+import { requireClient } from "@/lib/auth/session";
 import { getPortalToday } from "@/data/queries";
 
 export const metadata: Metadata = {
@@ -11,7 +13,14 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
+// Auth-gated: reads the session cookie (requireClient), so it can't be
+// prerendered. `instant = false` allows this segment to block. See the Next
+// docs: route-segment-config/instant.
+export const instant = false;
+
 export default async function PortalPage() {
+  // Authenticated clients only; signed-out visitors are redirected to /login.
+  await requireClient();
   const today = await getPortalToday();
 
   return (
@@ -26,11 +35,14 @@ export default async function PortalPage() {
               Morning, {today.clientName}
             </div>
           </div>
-          <div
-            aria-hidden="true"
-            className="flex size-[44px] items-center justify-center rounded-full border border-line bg-surface-2 font-bold text-accent"
-          >
-            {today.initials}
+          <div className="flex items-center gap-[12px]">
+            <SignOutButton />
+            <div
+              aria-hidden="true"
+              className="flex size-[44px] items-center justify-center rounded-full border border-line bg-surface-2 font-bold text-accent"
+            >
+              {today.initials}
+            </div>
           </div>
         </div>
 
