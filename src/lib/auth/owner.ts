@@ -1,13 +1,10 @@
 import "server-only";
+import { getSessionUser } from "./session";
 
-// Owner gate for admin writes.
-//
-// TODO(#2): once the auth ticket (#2) is merged, replace the body of
-// `getCurrentUserEmail` with its Supabase-session helper (read the signed-in
-// user from the request) and keep this module as the single owner-check seam.
-// Until then we gate writes behind the configured OWNER_EMAIL and a
-// placeholder session read, so the server action never writes for an
-// anonymous or non-owner caller. The owner email is config/env, not a table
+// Owner gate for admin WRITE actions: throws NotOwnerError so the server action
+// can surface a failed result (distinct from session.ts's requireOwner, which
+// redirects and is used by the /admin layout + pages). As of #2 this reads the
+// real Supabase session. The owner email is config/env, not a table
 // (see 03-db-drizzle-supabase.md).
 
 export class NotOwnerError extends Error {
@@ -25,12 +22,11 @@ function ownerEmail(): string {
   return email.trim().toLowerCase();
 }
 
-// Seam for #2: the authenticated user's email, or null when signed out.
-// #2 swaps this for a real Supabase session read.
+// The authenticated user's email, or null when signed out. Fails closed: any
+// error reading the session is treated as "not signed in".
 export async function getCurrentUserEmail(): Promise<string | null> {
-  // No auth wired yet (#2 pending): treat every caller as signed out so the
-  // owner check fails closed. #2 replaces this with the real session read.
-  return null;
+  const user = await getSessionUser();
+  return user?.email ?? null;
 }
 
 // Throws unless the current caller is the configured owner. Callers (server

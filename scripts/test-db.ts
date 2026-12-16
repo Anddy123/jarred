@@ -18,12 +18,16 @@ const BASE_URL =
 
 const MIGRATIONS_DIR = join(process.cwd(), "supabase", "migrations");
 
-// A plain `CREATE DATABASE` has no Supabase `auth` schema, so migrations that
-// reference auth.uid()/auth.jwt() (e.g. the clients RLS policies, #2) can't be
-// applied. Install a minimal GoTrue-compatible shim first: auth.uid() reads the
-// uuid from the `request.jwt.claims` GUC exactly like Supabase's real function,
-// so RLS behaves identically under test. See 03/05 in the impl notes.
-const AUTH_SHIM = `
+// A plain `CREATE DATABASE` lacks the Supabase-managed `auth` and `storage`
+// schemas, so migrations that reference auth.uid()/auth.jwt() (clients RLS, #2)
+// or storage.buckets/storage.objects (coach-photos bucket, #11) can't be applied
+// against it. Install a minimal shim first so every migration replays faithfully:
+//  - auth.uid() reads the uuid from `request.jwt.claims` exactly like GoTrue's,
+//    so RLS behaves identically under test.
+//  - storage.buckets/objects mirror the columns our migrations touch, enough for
+//    the bucket row + public-read policy to apply (object bytes live in the real
+//    local Storage service, which those suites hit directly — not here).
+const SUPABASE_SHIM = `
   CREATE SCHEMA IF NOT EXISTS auth;
   CREATE OR REPLACE FUNCTION auth.uid() RETURNS uuid
     LANGUAGE sql STABLE AS $$
@@ -33,6 +37,21 @@ const AUTH_SHIM = `
     LANGUAGE sql STABLE AS $$
       SELECT coalesce(current_setting('request.jwt.claims', true), '{}')::jsonb
     $$;
+
+  CREATE SCHEMA IF NOT EXISTS storage;
+  CREATE TABLE IF NOT EXISTS storage.buckets (
+    id text PRIMARY KEY,
+    name text NOT NULL,
+    public boolean DEFAULT false,
+    file_size_limit bigint,
+    allowed_mime_types text[]
+  );
+  CREATE TABLE IF NOT EXISTS storage.objects (
+    id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    bucket_id text REFERENCES storage.buckets (id),
+    name text
+  );
+  ALTER TABLE storage.objects ENABLE ROW LEVEL SECURITY;
 `;
 
 function orderedMigrations(): string[] {
@@ -73,7 +92,7 @@ export async function createEphemeralDb(): Promise<EphemeralDb> {
   const client = postgres(url, { max: 1 });
   const db = drizzle(client, { schema });
   try {
-    await client.unsafe(AUTH_SHIM);
+    await client.unsafe(SUPABASE_SHIM);
     // Apply every migration in order. Drizzle emits statements separated by a
     // breakpoint marker; strip it so each file applies as one batch and RLS
     // ships with each table exactly as the migration reads.
