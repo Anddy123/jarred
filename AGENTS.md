@@ -36,3 +36,50 @@ Retain qualifying friction even if it is later fixed or worked around; record th
 Before the final response, run one reporting pass. If candidates remain, run `npx --no-install next internal agent-feedback-instructions` once from the directory whose `package.json` declares `next` without piping or truncating its output. Follow its output or error guidance. If a network sandbox blocks it, retry with network access; if it still returns no output, continue normally.
 
 <!-- END:nextjs-agent-feedback -->
+
+## UI SDK
+
+Before using ui-sdk, follow the ui-sdk skill if it's installed, and read node_modules/@ui-sdk/react/docs/llms.txt. To build a new component, also search node_modules/@ui-sdk/react/docs/core.md by heading, and read rendering.md next to it.
+
+## Project rules
+
+Design source of truth: design-reference/DESIGN.md and design-reference/screens/*.dc.html. Match their layout, spacing, type, color, copy and motion. Bracketed text like [Price] or [Brand] is database content, never hard-coded. Sample numbers in the mockup scripts belong in the seed script. Where the motion rules below and DESIGN.md differ, DESIGN.md wins.
+
+### Design
+
+- Dark athletic theme. Tokens: bg #0D0D0B, surface #161613, line #2A2A25, text #EDE8DF, muted #A39E93, accent #FF5A1F.
+- Fonts via next/font: Big Shoulders Display (headings), Archivo (body), JetBrains Mono (labels). Google Fonts now ships Big Shoulders Display as `Big_Shoulders` with the `opsz` axis; `globals.css` locks it to the display cut.
+- No gradients, no emoji, no left-border cards, no stock-photo look.
+
+### Motion
+
+- One easing: cubic-bezier(0.23,1,0.32,1).
+- Presses scale(0.97) at 160ms or less. UI animations under 300ms.
+- Animate only transform and opacity.
+- Gate hover effects behind (hover:hover) and (pointer:fine).
+- Always support prefers-reduced-motion.
+- Use `motion/react` with LazyMotion and the `m` component only, never the full `motion` import, and only in client components that need interaction (booking steps, toggles, portal set logging). Page entrances and scroll reveals stay in CSS.
+
+### Performance budget
+
+- LCP ≤ 1.8s, INP ≤ 150ms, CLS ≤ 0.05, homepage JS ≤ 150 KB gzipped, Lighthouse mobile ≥ 95.
+- Server components by default.
+
+### Security
+
+- The Supabase service-role key is only used in files that `import "server-only"`.
+- RLS goes on every table in the same migration that creates it.
+- Prices are always read server-side.
+- Every server action and route validates input with a strict Zod schema.
+- Never use dangerouslySetInnerHTML with user or coach text.
+
+### Components
+
+- Build interactive primitives (dialogs, popovers, selects, tabs, toggles) with ui-sdk behaviors and style them with Tailwind and the tokens above.
+
+### Data and dependencies
+
+- Store all times in UTC and show them in America/Phoenix.
+- Re-encode image uploads with sharp and strip EXIF.
+- Stripe is server only: use Stripe Checkout, with no client Stripe package.
+- Do not install a full component kit (MUI, Chakra, Mantine), GSAP, Lenis or other smooth-scroll libraries, moment, axios or lodash. Ask before adding any dependency.

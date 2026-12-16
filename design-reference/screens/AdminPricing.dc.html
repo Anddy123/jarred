@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Coach admin — pricing and packages</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&family=Big+Shoulders+Display:wght@700;800;900&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#0D0D0B}
+a{color:#EDE8DF;text-decoration:none}a:hover{color:#FFFFFF}
+.d{font-family:'Big Shoulders Display',sans-serif;text-transform:uppercase;line-height:0.9}
+.m{font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:0.08em;text-transform:uppercase}
+input,select,textarea{font:inherit;font-size:15px;color:#EDE8DF;background:#0D0D0B;border:1px solid #3A3A33;border-radius:2px;padding:12px;width:100%;box-sizing:border-box}
+button{font:inherit;cursor:pointer}
+.t{width:100%;border-collapse:separate;border-spacing:0;overflow:clip;font-size:14px}
+.t th,.t td{text-align:left;padding:14px 12px;border-bottom:1px solid #2A2A25}
+.t tbody tr:last-child td{border-bottom:0}
+:root{--eo:cubic-bezier(0.23,1,0.32,1)}
+button,a,tr,.pv{transition:transform 160ms var(--eo),background-color 180ms ease,border-color 200ms ease,color 180ms ease}
+button:active{transform:scale(0.97)}.kn{transition:transform 220ms var(--eo)}
+input,select,textarea{transition:border-color 160ms ease}input:focus,select:focus,textarea:focus{outline:none;border-color:#FF5A1F}
+@media (hover:hover) and (pointer:fine){aside nav a:hover{color:#EDE8DF}}
+@keyframes up{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}.sw{animation:up 280ms var(--eo) both}
+@media (prefers-reduced-motion:reduce){button:active{transform:none}.kn{transition:none}.sw{animation:none}}
+</style>
+</helmet>
+<div style="background:#0D0D0B;color:#EDE8DF;font-family:Archivo,sans-serif;min-height:100vh;display:flex;flex-wrap:wrap">
+
+<aside style="flex:1 1 220px;box-sizing:border-box;background:#0A0A08;border-right:1px solid #2A2A25;padding:24px 14px;display:flex;flex-direction:column;gap:24px">
+<div style="display:flex;align-items:center;justify-content:space-between;padding:0 10px"><span class="d" style="font-size:26px;font-weight:900">[Brand]<span style="color:{{accent}}">.</span></span><span class="m" style="color:#A39E93;border:1px solid #3A3A33;padding:3px 6px">Coach</span></div>
+<nav aria-label="Admin" style="display:flex;flex-direction:column;gap:2px;font-size:15px;font-weight:500">
+<a href="#" style="padding:11px 10px;color:#A39E93">Dashboard</a>
+<a href="#" style="padding:11px 10px;color:#A39E93">Bookings</a>
+<a href="#" style="padding:11px 10px;color:#A39E93">Clients</a>
+<a href="#" style="padding:11px 10px;color:#A39E93">Workout plans</a>
+<a href="AdminPricing.dc.html" aria-current="page" style="padding:11px 10px;background:#1C1C18;color:{{accent}}">Pricing &amp; packages</a>
+<a href="AdminAvailability.dc.html" style="padding:11px 10px;color:#A39E93">Availability</a>
+<a href="AdminContent.dc.html" style="padding:11px 10px;color:#A39E93">Site content</a>
+<a href="#" style="padding:11px 10px;color:#A39E93">Payments &amp; payouts</a>
+<a href="#" style="padding:11px 10px;color:#A39E93">Settings</a>
+</nav>
+<a href="Main.dc.html" style="margin-top:auto;padding:11px 10px;font-size:14px;color:#A39E93">View live site ↗</a>
+</aside>
+
+<main style="flex:999 1 560px;min-width:0;padding:32px clamp(20px,3vw,40px) 64px;box-sizing:border-box">
+<div style="display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap">
+<div><div class="m" style="color:#A39E93">Sell</div><h1 class="d" style="margin:8px 0 0;font-size:56px;font-weight:900">Pricing &amp; packages</h1></div>
+<button type="button" onClick="{{addNew}}" style="padding:14px 20px;background:{{accent}};color:#0D0D0B;border:0;border-radius:2px;font-weight:700">+ New service</button>
+</div>
+<p style="margin:16px 0 28px;font-size:14px;color:#A39E93;border:1px solid #2A2A25;padding:12px 14px;line-height:1.5">Price changes apply to new purchases only. Clients who already bought a pack keep what they paid for.</p>
+
+<div style="border:1px solid #2A2A25">
+<table class="t">
+<thead><tr>
+<th scope="col" class="m" style="width:38%;color:#A39E93;font-weight:500">Service</th>
+<th scope="col" class="m" style="width:18%;color:#A39E93;font-weight:500">Type</th>
+<th scope="col" class="m" style="width:16%;color:#A39E93;font-weight:500">Price</th>
+<th scope="col" class="m" style="width:14%;color:#A39E93;font-weight:500">Sold (30d)</th>
+<th scope="col" class="m" style="width:14%;color:#A39E93;font-weight:500">On site</th>
+</tr></thead>
+<tbody>
+<sc-for list="{{rows}}" as="r" hint-placeholder-count="5">
+<tr style="background:{{r.bg}}">
+<td><button type="button" onClick="{{r.pick}}" style="background:none;border:0;color:#EDE8DF;padding:4px 0;font-size:15px;font-weight:600;text-align:left">{{r.name}}</button></td>
+<td style="color:#A39E93">{{r.typeLabel}}</td>
+<td style="font-weight:600">{{r.priceLabel}}</td>
+<td style="color:#A39E93">{{r.sold}}</td>
+<td><button type="button" onClick="{{r.toggle}}" aria-pressed="{{r.live}}" aria-label="{{r.liveAria}}" style="width:48px;height:28px;border-radius:14px;border:0;background:{{r.trackBg}};position:relative;padding:0"><span class="kn" style="position:absolute;top:3px;left:3px;transform:translateX({{r.knob}});width:22px;height:22px;border-radius:50%;background:#EDE8DF"></span></button></td>
+</tr>
+</sc-for>
+</tbody>
+</table>
+</div>
+
+<div style="display:flex;flex-wrap:wrap;gap:24px;margin-top:28px;align-items:flex-start">
+<section aria-label="Edit service" style="flex:3 1 460px;min-width:0;border:1px solid #2A2A25;background:#161613;padding:24px">
+<div style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:20px"><h2 style="margin:0;font-size:20px;font-weight:700">Edit: {{cur.name}}</h2><span class="m" style="color:{{statusColor}}">{{status}}</span></div>
+<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px">
+<label style="display:flex;flex-direction:column;gap:8px;grid-column:1 / -1"><span class="m" style="color:#A39E93">Name</span><input type="text" value="{{cur.name}}" onChange="{{setName}}"></label>
+<label style="display:flex;flex-direction:column;gap:8px"><span class="m" style="color:#A39E93">Type</span><select value="{{cur.type}}" onChange="{{setType}}"><option value="single">Single session</option><option value="pack">Session pack</option><option value="group">Semi-private</option><option value="sub">Monthly subscription</option></select></label>
+<label style="display:flex;flex-direction:column;gap:8px"><span class="m" style="color:#A39E93">Price (USD)</span><input type="number" min="0" step="1" value="{{cur.price}}" onChange="{{setPrice}}"></label>
+<label style="display:flex;flex-direction:column;gap:8px"><span class="m" style="color:#A39E93">Sessions included</span><input type="number" min="1" value="{{cur.sessions}}" onChange="{{setSessions}}"></label>
+<label style="display:flex;flex-direction:column;gap:8px"><span class="m" style="color:#A39E93">Session length (min)</span><select value="{{cur.mins}}" onChange="{{setMins}}"><option value="30">30</option><option value="45">45</option><option value="60">60</option><option value="90">90</option></select></label>
+<label style="display:flex;flex-direction:column;gap:8px"><span class="m" style="color:#A39E93">Pack expires after (days)</span><input type="number" min="0" value="{{cur.expiry}}" onChange="{{setExpiry}}"></label>
+<label style="display:flex;flex-direction:column;gap:8px"><span class="m" style="color:#A39E93">Badge on site</span><select value="{{cur.badge}}" onChange="{{setBadge}}"><option value="">None</option><option value="Most popular">Most popular</option><option value="Best value">Best value</option><option value="Start here">Start here</option></select></label>
+<label style="display:flex;flex-direction:column;gap:8px;grid-column:1 / -1"><span class="m" style="color:#A39E93">Short description · {{descCount}}/120</span><textarea rows="2" maxlength="120" value="{{cur.desc}}" onChange="{{setDesc}}"></textarea></label>
+</div>
+<div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:24px;padding-top:20px;border-top:1px solid #2A2A25">
+<button type="button" style="padding:14px 18px;background:none;border:1px solid #3A3A33;color:#A39E93;border-radius:2px;font-weight:600">Archive</button>
+<button type="button" onClick="{{save}}" style="padding:14px 24px;background:{{accent}};border:0;color:#0D0D0B;border-radius:2px;font-weight:700">Save &amp; publish</button>
+</div>
+</section>
+
+<section aria-label="Live preview" style="flex:2 1 300px;min-width:0">
+<div class="m" style="color:#A39E93;margin-bottom:10px">Preview · how clients see it</div>
+<div class="pv" style="border:1px solid {{previewBorder}};padding:28px;display:flex;flex-direction:column;gap:14px">
+<div style="display:flex;justify-content:space-between;gap:8px"><span class="m" style="color:#A39E93">{{cur.typeLabel}}</span><span class="m" style="color:{{accent}}">{{cur.badge}}</span></div>
+<div class="d" style="font-size:30px;font-weight:800">{{cur.name}}</div>
+<div class="d" style="font-size:56px;font-weight:900">${{cur.price}}<span style="font-size:22px;color:#A39E93">{{cur.unit}}</span></div>
+<p style="margin:0;font-size:14px;line-height:1.55;color:#A39E93">{{cur.desc}}</p>
+<p style="margin:0;font-size:13px;color:#8A857B">{{cur.fine}}</p>
+<span style="margin-top:6px;text-align:center;padding:14px;background:{{accent}};color:#0D0D0B;font-weight:700;border-radius:2px">Book</span>
+</div>
+</section>
+</div>
+
+<h2 style="margin:40px 0 14px;font-size:20px;font-weight:700">Promo codes</h2>
+<div style="border:1px solid #2A2A25">
+<table class="t">
+<thead><tr><th scope="col" class="m" style="width:28%;color:#A39E93;font-weight:500">Code</th><th scope="col" class="m" style="width:24%;color:#A39E93;font-weight:500">Discount</th><th scope="col" class="m" style="width:24%;color:#A39E93;font-weight:500">Uses</th><th scope="col" class="m" style="width:24%;color:#A39E93;font-weight:500">Expires</th></tr></thead>
+<tbody>
+<tr><th scope="row" style="font-weight:600;font-family:'JetBrains Mono',monospace">NEWYEAR</th><td>20% off first pack</td><td style="color:#A39E93">4 / 25</td><td style="color:#A39E93">Jan 31, 2027</td></tr>
+<tr><th scope="row" style="font-weight:600;font-family:'JetBrains Mono',monospace">FRIEND</th><td>1 free session</td><td style="color:#A39E93">2 / ∞</td><td style="color:#A39E93">Never</td></tr>
+</tbody>
+</table>
+</div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#FF5A1F","options":["#FF5A1F","#E8FF3A","#4DA3FF","#F2B134"]},"$preview":{"width":1440,"height":1500}}'>
+class Component extends DCLogic {
+constructor(props) {
+super(props);
+this.state = { sel: 2, saved: true, items: [
+{ name: 'Assessment session', type: 'single', price: 75, sessions: 1, mins: '60', expiry: 0, badge: 'Start here', desc: 'Movement screen, goals and baseline lifts. Sets up your plan.', live: true, sold: 9 },
+{ name: '1:1 Training session', type: 'single', price: 95, sessions: 1, mins: '60', expiry: 0, badge: '', desc: 'One private, in-person session.', live: true, sold: 14 },
+{ name: '8-session pack', type: 'pack', price: 680, sessions: 8, mins: '60', expiry: 60, badge: 'Most popular', desc: 'Two sessions a week for a month — the sweet spot for results.', live: true, sold: 6 },
+{ name: 'Semi-private pack', type: 'group', price: 320, sessions: 8, mins: '60', expiry: 60, badge: 'Best value', desc: 'Per person, groups of 2–4.', live: true, sold: 3 },
+{ name: 'Online coaching', type: 'sub', price: 199, sessions: 0, mins: '30', expiry: 0, badge: '', desc: 'Weekly programming, form reviews and a weekly check-in.', live: false, sold: 0 }
+] };
+}
+upd(field, toNum) {
+return (e) => { const v = toNum ? Number(e.target.value) : e.target.value; const items = this.state.items.slice(); items[this.state.sel] = { ...items[this.state.sel], [field]: v }; this.setState({ items, saved: false }); };
+}
+renderVals() {
+const accent = this.props.accent ?? '#FF5A1F';
+const st = this.state;
+const TL = { single: 'Single session', pack: 'Session pack', group: 'Semi-private', sub: 'Subscription' };
+const decorate = (it) => {
+const unit = it.type === 'sub' ? '/mo' : (it.type === 'single' ? '' : ' / ' + it.sessions);
+const per = it.sessions > 1 ? '$' + Math.round(it.price / it.sessions) + ' per session' : '';
+const exp = it.expiry > 0 ? 'Expires ' + it.expiry + ' days after purchase' : '';
+return { ...it, typeLabel: TL[it.type], unit, fine: [per, exp].filter(Boolean).join(' · ') || it.mins + ' minutes', priceLabel: '$' + it.price + (it.type === 'sub' ? '/mo' : '') };
+};
+const rows = st.items.map((it, i) => { const d = decorate(it); return { ...d, bg: i === st.sel ? '#1C1C18' : 'transparent', sold: it.sold, trackBg: it.live ? accent : '#3A3A33', knob: it.live ? '20px' : '0px', liveAria: (it.live ? 'Hide ' : 'Show ') + it.name + ' on site', pick: () => this.setState({ sel: i }), toggle: () => { const items = st.items.slice(); items[i] = { ...it, live: !it.live }; this.setState({ items }); } }; });
+const cur = decorate(st.items[st.sel]);
+return {
+accent, rows, cur,
+previewBorder: cur.badge ? accent : '#2A2A25',
+descCount: (cur.desc || '').length,
+status: st.saved ? 'Saved · live on site' : 'Unsaved changes',
+statusColor: st.saved ? '#3DDC84' : '#F2B134',
+setName: this.upd('name'), setType: this.upd('type'), setPrice: this.upd('price', true), setSessions: this.upd('sessions', true), setMins: this.upd('mins'), setExpiry: this.upd('expiry', true), setBadge: this.upd('badge'), setDesc: this.upd('desc'),
+save: () => this.setState({ saved: true }),
+addNew: () => { const items = st.items.concat([{ name: 'New service', type: 'single', price: 0, sessions: 1, mins: '60', expiry: 0, badge: '', desc: '', live: false, sold: 0 }]); this.setState({ items, sel: items.length - 1, saved: false }); }
+};
+}
+}
+</script>
+</body>
+</html>

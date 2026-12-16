@@ -1,0 +1,30 @@
+import { expect, test } from "@playwright/test";
+
+test("editing the headline updates the preview and survives a tab switch", async ({
+  page,
+}) => {
+  await page.goto("/admin/content");
+  const headline = page.getByLabel("Headline", { exact: true });
+  const preview = page.getByRole("region", { name: "Preview" });
+  await expect(page.getByText("Live", { exact: true })).toBeVisible();
+
+  // Retry: text typed before React hydrates is overwritten.
+  await expect(async () => {
+    await headline.fill("Lift heavy.\nRest well.");
+    await expect(preview.getByText("Lift heavy.")).toBeVisible({
+      timeout: 500,
+    });
+  }).toPass();
+  await expect(page.getByText("22 / 40")).toBeVisible();
+  await expect(page.getByText("Draft · not published")).toBeVisible();
+
+  await page.getByRole("tab", { name: "FAQ" }).click();
+  await expect(page.getByLabel("Question", { exact: true })).toBeVisible();
+  await expect(preview.getByText("Book a session")).toBeVisible();
+
+  await page.getByRole("tab", { name: "Hero" }).click();
+  await expect(headline).toHaveValue("Lift heavy.\nRest well.");
+
+  await page.getByRole("button", { name: "Publish changes" }).click();
+  await expect(page.getByText("Live", { exact: true })).toBeVisible();
+});

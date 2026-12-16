@@ -1,0 +1,387 @@
+@import "@ui-sdk/core/layer.css";
+@import "tailwindcss";
+
+@theme {
+  --color-bg: #0d0d0b;
+  --color-bg-sunken: #0a0a08;
+  --color-surface: #161613;
+  --color-surface-2: #1c1c18;
+  --color-line: #2a2a25;
+  --color-line-strong: #3a3a33;
+  --color-line-hover: #5a564e;
+  --color-text: #ede8df;
+  --color-text-2: #c9c3b8;
+  --color-muted: #a39e93;
+  --color-faint: #8a857b;
+  --color-disabled: #848076;
+  --color-accent: #ff5a1f;
+  --color-success: #3ddc84;
+  --color-warning: #f2b134;
+
+  --ease-brand: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-reveal: cubic-bezier(0.77, 0, 0.175, 1);
+  --default-transition-timing-function: var(--ease-brand);
+}
+
+@theme inline {
+  --font-display: var(--font-big-shoulders);
+  --font-display--font-variation-settings: "opsz" 72;
+  --font-sans: var(--font-archivo);
+  --font-mono: var(--font-jetbrains-mono);
+}
+
+@custom-variant fine-hover {
+  @media (hover: hover) and (pointer: fine) {
+    &:hover {
+      @slot;
+    }
+  }
+}
+
+@layer base {
+  :root {
+    color-scheme: dark;
+  }
+
+  html {
+    line-height: normal;
+  }
+
+  body {
+    background: var(--color-bg);
+    color: var(--color-text);
+    font-family: var(--font-archivo), sans-serif;
+  }
+
+  button:not(:disabled),
+  summary {
+    cursor: pointer;
+  }
+
+  summary {
+    list-style: none;
+  }
+
+  summary::-webkit-details-marker {
+    display: none;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 3px;
+  }
+}
+
+/* Type roles: .d and .m in the mockups. */
+@utility type-display {
+  font-family: var(--font-big-shoulders), sans-serif;
+  font-variation-settings: "opsz" 72;
+  text-transform: uppercase;
+  line-height: 0.9;
+}
+
+@utility type-label {
+  font-family: var(--font-jetbrains-mono), monospace;
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+@utility type-label-sm {
+  font-family: var(--font-jetbrains-mono), monospace;
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+/* The mockups use content-box: 1280px is the content width, padding excluded. */
+@utility site-wrap {
+  box-sizing: content-box;
+  max-width: 1280px;
+  margin-inline: auto;
+  padding-inline: clamp(20px, 4vw, 48px);
+}
+
+@utility control {
+  width: 100%;
+  border: 1px solid var(--color-line-strong);
+  border-radius: 2px;
+  background: var(--color-bg);
+  color: var(--color-text);
+  transition: border-color 160ms ease;
+
+  &::placeholder {
+    color: var(--color-disabled);
+    opacity: 1;
+  }
+
+  &:focus,
+  &[data-open] {
+    outline: none;
+    border-color: var(--color-accent);
+  }
+}
+
+/* Motion. Page-level motion is CSS only; see DESIGN.md "Motion spec". */
+@keyframes up {
+  from {
+    opacity: 0;
+    transform: translateY(var(--rise, 16px));
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes line-in {
+  from {
+    clip-path: inset(-20% -5% 100% -5%);
+    transform: translateY(28px);
+  }
+  to {
+    clip-path: inset(-20% -5% -20% -5%);
+    transform: none;
+  }
+}
+
+@keyframes reveal {
+  from {
+    clip-path: inset(100% 0 0 0);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+
+@keyframes marquee {
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+@keyframes pulse-ring {
+  0% {
+    opacity: 0.5;
+    transform: scale(1);
+  }
+  70%,
+  100% {
+    opacity: 0;
+    transform: scale(3);
+  }
+}
+
+@keyframes grow {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+@keyframes pop {
+  from {
+    opacity: 0;
+    transform: scale(0.9);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@layer components {
+  .press {
+    transition:
+      transform var(--press-time, 160ms) var(--ease-brand),
+      background-color 180ms ease,
+      border-color 180ms ease,
+      color 180ms ease,
+      opacity 180ms ease;
+  }
+
+  .press:not(:disabled, [aria-disabled="true"]):active {
+    transform: scale(var(--press-scale, 0.97));
+  }
+
+  .arrow {
+    display: inline-block;
+    transition: transform 220ms var(--ease-brand);
+  }
+
+  .hover-card {
+    transition:
+      border-color 240ms ease,
+      background-color 240ms ease;
+  }
+
+  .rise {
+    animation: up 700ms var(--ease-brand) both;
+  }
+
+  .line-in {
+    display: block;
+    animation: line-in 900ms var(--ease-brand) both;
+  }
+
+  .reveal {
+    animation: reveal 1100ms var(--ease-reveal) both;
+  }
+
+  .marquee {
+    display: flex;
+    width: max-content;
+    animation: marquee 38s linear infinite;
+  }
+
+  .pulse-dot {
+    position: relative;
+  }
+
+  .pulse-dot::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    background: inherit;
+    animation: pulse-ring 2.4s ease-out infinite;
+  }
+
+  details[open] > p {
+    animation: up 260ms var(--ease-brand) both;
+  }
+
+  .stagger > * {
+    animation: up var(--stagger-time, 380ms) var(--ease-brand) both;
+    animation-delay: calc(var(--stagger-step, 40ms) * var(--n, 0));
+  }
+
+  .stagger > :nth-child(2) {
+    --n: 1;
+  }
+
+  .stagger > :nth-child(3) {
+    --n: 2;
+  }
+
+  .stagger > :nth-child(4) {
+    --n: 3;
+  }
+
+  .stagger > :nth-child(5) {
+    --n: 4;
+  }
+
+  .stagger > :nth-child(n + 6) {
+    --n: 5;
+  }
+
+  .swap-in {
+    --rise: 8px;
+    animation: up 280ms var(--ease-brand) both;
+  }
+
+  .pop {
+    animation: pop 420ms var(--ease-brand) both;
+  }
+
+  .draw {
+    stroke-dasharray: 24;
+    stroke-dashoffset: 24;
+    animation: draw 420ms 240ms var(--ease-brand) forwards;
+  }
+
+  .knob {
+    transition: transform 220ms var(--ease-brand);
+  }
+
+  .bar {
+    transform-origin: left;
+    transition: transform 420ms var(--ease-brand);
+  }
+
+  .select-popup {
+    transform-origin: var(--transform-origin);
+    transition:
+      opacity 160ms var(--ease-brand),
+      transform 160ms var(--ease-brand);
+  }
+
+  .select-popup[data-starting-style],
+  .select-popup[data-ending-style] {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+
+  @supports (animation-timeline: view()) {
+    .scroll-rise {
+      animation: up linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 30%;
+    }
+
+    .scroll-grow {
+      transform-origin: left;
+      animation: grow linear both;
+      animation-timeline: view();
+      animation-range: entry 20% cover 45%;
+    }
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .hover-card:hover {
+      border-color: var(--color-line-hover);
+    }
+
+    .press:hover .arrow {
+      transform: translateX(4px);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .rise,
+    .line-in,
+    .reveal,
+    .marquee,
+    .pulse-dot::after,
+    .scroll-rise,
+    .scroll-grow,
+    .stagger > *,
+    .swap-in,
+    .pop,
+    details[open] > p {
+      animation: none;
+    }
+
+    .pulse-dot::after {
+      opacity: 0;
+    }
+
+    .draw {
+      animation: none;
+      stroke-dashoffset: 0;
+    }
+
+    .press:not(:disabled, [aria-disabled="true"]):active,
+    .press:hover .arrow,
+    .select-popup[data-starting-style],
+    .select-popup[data-ending-style] {
+      transform: none;
+    }
+
+    .knob,
+    .bar {
+      transition: none;
+    }
+  }
+}

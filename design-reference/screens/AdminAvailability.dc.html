@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Coach admin — availability</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&family=Big+Shoulders+Display:wght@700;800;900&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#0D0D0B}
+a{color:#EDE8DF;text-decoration:none}
+.d{font-family:'Big Shoulders Display',sans-serif;text-transform:uppercase;line-height:0.9}
+.m{font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:0.08em;text-transform:uppercase}
+input,select{font:inherit;font-size:15px;color:#EDE8DF;background:#0D0D0B;border:1px solid #3A3A33;border-radius:2px;padding:10px 12px;box-sizing:border-box;color-scheme:dark}
+button{font:inherit;cursor:pointer}
+:root{--eo:cubic-bezier(0.23,1,0.32,1)}
+button,a,.rw{transition:transform 160ms var(--eo),background-color 180ms ease,border-color 200ms ease,color 180ms ease,opacity 200ms ease}
+button:active{transform:scale(0.97)}.kn{transition:transform 220ms var(--eo)}
+input:focus,select:focus{outline:none;border-color:#FF5A1F}
+@keyframes up{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}.hr{animation:up 260ms var(--eo) both}
+@media (hover:hover) and (pointer:fine){aside nav a:hover{color:#EDE8DF}}
+@media (prefers-reduced-motion:reduce){button:active{transform:none}.kn{transition:none}.hr{animation:none}}
+</style>
+</helmet>
+<div style="background:#0D0D0B;color:#EDE8DF;font-family:Archivo,sans-serif;min-height:100vh;display:flex;flex-wrap:wrap">
+
+<aside style="flex:1 1 220px;box-sizing:border-box;background:#0A0A08;border-right:1px solid #2A2A25;padding:24px 14px;display:flex;flex-direction:column;gap:24px">
+<div style="display:flex;align-items:center;justify-content:space-between;padding:0 10px"><span class="d" style="font-size:26px;font-weight:900">[Brand]<span style="color:{{accent}}">.</span></span><span class="m" style="color:#A39E93;border:1px solid #3A3A33;padding:3px 6px">Coach</span></div>
+<nav aria-label="Admin" style="display:flex;flex-direction:column;gap:2px;font-size:15px;font-weight:500">
+<a href="#" style="padding:11px 10px;color:#A39E93">Dashboard</a>
+<a href="#" style="padding:11px 10px;color:#A39E93">Bookings</a>
+<a href="#" style="padding:11px 10px;color:#A39E93">Clients</a>
+<a href="#" style="padding:11px 10px;color:#A39E93">Workout plans</a>
+<a href="AdminPricing.dc.html" style="padding:11px 10px;color:#A39E93">Pricing &amp; packages</a>
+<a href="AdminAvailability.dc.html" aria-current="page" style="padding:11px 10px;background:#1C1C18;color:{{accent}}">Availability</a>
+<a href="AdminContent.dc.html" style="padding:11px 10px;color:#A39E93">Site content</a>
+<a href="#" style="padding:11px 10px;color:#A39E93">Payments &amp; payouts</a>
+<a href="#" style="padding:11px 10px;color:#A39E93">Settings</a>
+</nav>
+<a href="Main.dc.html" style="margin-top:auto;padding:11px 10px;font-size:14px;color:#A39E93">View live site ↗</a>
+</aside>
+
+<main style="flex:999 1 560px;min-width:0;padding:32px clamp(20px,3vw,40px) 64px;box-sizing:border-box">
+<div style="display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap">
+<div><div class="m" style="color:#A39E93">Schedule</div><h1 class="d" style="margin:8px 0 0;font-size:56px;font-weight:900">Availability</h1></div>
+<div style="display:flex;gap:10px;align-items:center;border:1px solid #2A2A25;padding:10px 14px;font-size:14px"><span aria-hidden="true" style="width:8px;height:8px;border-radius:50%;background:#3DDC84"></span>Google Calendar synced · busy times blocked automatically</div>
+</div>
+
+<div style="display:flex;flex-wrap:wrap;gap:24px;margin-top:28px;align-items:flex-start">
+<section aria-label="Weekly hours" style="flex:3 1 520px;min-width:0;border:1px solid #2A2A25">
+<div style="padding:20px 24px;border-bottom:1px solid #2A2A25;display:flex;justify-content:space-between;align-items:baseline;gap:12px"><h2 style="margin:0;font-size:20px;font-weight:700">Weekly hours</h2><span class="m" style="color:#A39E93">Arizona time · MST</span></div>
+<sc-for list="{{days}}" as="dy" hint-placeholder-count="7">
+<div class="rw" style="display:flex;flex-wrap:wrap;gap:16px;align-items:center;padding:16px 24px;border-bottom:1px solid #2A2A25;opacity:{{dy.op}}">
+<div style="display:flex;align-items:center;gap:14px;width:150px">
+<button type="button" onClick="{{dy.toggle}}" aria-pressed="{{dy.on}}" aria-label="{{dy.aria}}" style="width:48px;height:28px;border-radius:14px;border:0;background:{{dy.track}};position:relative;padding:0;flex:none"><span class="kn" style="position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#EDE8DF;transform:translateX({{dy.knob}})"></span></button>
+<span style="font-weight:600">{{dy.name}}</span>
+</div>
+<sc-if value="{{dy.on}}" hint-placeholder-val="{{ true }}">
+<div class="hr" style="display:flex;flex-direction:column;gap:8px;flex:1;min-width:0">
+<sc-for list="{{dy.blocks}}" as="b" hint-placeholder-count="2">
+<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><input type="time" value="{{b.from}}" aria-label="Start"><span style="color:#77736A">to</span><input type="time" value="{{b.to}}" aria-label="End"></div>
+</sc-for>
+</div>
+<button type="button" onClick="{{dy.add}}" style="background:none;border:1px solid #3A3A33;color:#A39E93;padding:10px 14px;border-radius:2px;font-size:14px">+ Hours</button>
+</sc-if>
+<sc-if value="{{dy.off}}" hint-placeholder-val="{{ false }}">
+<span style="color:#77736A;font-size:14px">Unavailable</span>
+</sc-if>
+</div>
+</sc-for>
+</section>
+
+<div style="flex:2 1 320px;min-width:0;display:flex;flex-direction:column;gap:24px">
+<section aria-label="Booking rules" style="border:1px solid #2A2A25;background:#161613;padding:24px;display:flex;flex-direction:column;gap:16px">
+<h2 style="margin:0;font-size:20px;font-weight:700">Booking rules</h2>
+<label style="display:flex;justify-content:space-between;align-items:center;gap:12px;font-size:15px">Minimum notice<select><option>2 hours</option><option selected>12 hours</option><option>24 hours</option></select></label>
+<label style="display:flex;justify-content:space-between;align-items:center;gap:12px;font-size:15px">Book up to<select><option>2 weeks</option><option selected>4 weeks</option><option>8 weeks</option></select></label>
+<label style="display:flex;justify-content:space-between;align-items:center;gap:12px;font-size:15px">Buffer between sessions<select><option>None</option><option selected>15 min</option><option>30 min</option></select></label>
+<label style="display:flex;justify-content:space-between;align-items:center;gap:12px;font-size:15px">Max sessions per day<select><option>4</option><option>6</option><option selected>8</option></select></label>
+<label style="display:flex;justify-content:space-between;align-items:center;gap:12px;font-size:15px">Late-cancel window<select><option>12 hours</option><option selected>24 hours</option><option>48 hours</option></select></label>
+</section>
+
+<section aria-label="Time off" style="border:1px solid #2A2A25;padding:24px">
+<div style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:12px"><h2 style="margin:0;font-size:20px;font-weight:700">Time off</h2><button type="button" style="background:none;border:1px solid #3A3A33;color:#EDE8DF;padding:10px 14px;border-radius:2px;font-size:14px;font-weight:600">+ Block dates</button></div>
+<div style="display:flex;justify-content:space-between;gap:12px;padding:14px 0;border-bottom:1px solid #2A2A25;font-size:15px"><span>Dec 24 – Dec 26</span><span style="color:#A39E93">Holiday</span></div>
+<div style="display:flex;justify-content:space-between;gap:12px;padding:14px 0;font-size:15px"><span>Jan 1</span><span style="color:#A39E93">New Year</span></div>
+<p style="margin:12px 0 0;font-size:13px;line-height:1.5;color:#8A857B">Clients with sessions on blocked dates get an email asking them to pick a new time.</p>
+</section>
+</div>
+</div>
+
+<div style="margin-top:28px;display:flex;justify-content:flex-end;gap:12px;flex-wrap:wrap;align-items:center">
+<span class="m" style="color:{{statusColor}}">{{status}}</span>
+<button type="button" onClick="{{save}}" style="padding:14px 24px;background:{{accent}};border:0;color:#0D0D0B;border-radius:2px;font-weight:700">Save availability</button>
+</div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#FF5A1F","options":["#FF5A1F","#E8FF3A","#4DA3FF","#F2B134"]},"$preview":{"width":1440,"height":1080}}'>
+class Component extends DCLogic {
+constructor(props) {
+super(props);
+this.state = { saved: true, days: [
+{ name: 'Monday', on: true, blocks: [['05:00', '09:00'], ['16:00', '19:30']] },
+{ name: 'Tuesday', on: true, blocks: [['05:00', '09:00'], ['16:00', '19:30']] },
+{ name: 'Wednesday', on: true, blocks: [['05:00', '12:30']] },
+{ name: 'Thursday', on: true, blocks: [['05:00', '09:00'], ['16:00', '19:30']] },
+{ name: 'Friday', on: true, blocks: [['05:00', '11:00']] },
+{ name: 'Saturday', on: true, blocks: [['07:00', '11:00']] },
+{ name: 'Sunday', on: false, blocks: [['08:00', '12:00']] }
+] };
+}
+renderVals() {
+const accent = this.props.accent ?? '#FF5A1F';
+const st = this.state;
+const set = (i, patch) => { const days = st.days.slice(); days[i] = { ...days[i], ...patch }; this.setState({ days, saved: false }); };
+const days = st.days.map((d, i) => ({
+name: d.name, on: d.on, off: !d.on, op: d.on ? 1 : 0.6,
+track: d.on ? accent : '#3A3A33', knob: d.on ? '20px' : '0px',
+aria: (d.on ? 'Turn off ' : 'Turn on ') + d.name,
+blocks: d.blocks.map((b) => ({ from: b[0], to: b[1] })),
+toggle: () => set(i, { on: !d.on }),
+add: () => set(i, { blocks: d.blocks.concat([['12:00', '13:00']]) })
+}));
+return { accent, days, status: st.saved ? 'Saved · clients see these times' : 'Unsaved changes', statusColor: st.saved ? '#3DDC84' : '#F2B134', save: () => this.setState({ saved: true }) };
+}
+}
+</script>
+</body>
+</html>
