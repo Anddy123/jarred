@@ -5,13 +5,32 @@ import type { BookingDay } from "./types";
 
 const TIME_ZONE = "America/Phoenix";
 
-export function buildBookingDays(now: Date, count = 7): BookingDay[] {
+// The scheduling inputs. They default to the in-repo seed constants so the
+// pure function stays testable without a DB; `queries.ts` passes the values it
+// reads from the `availability` table instead.
+export interface ScheduleConfig {
+  slotTimes: string[];
+  bookedSlots: number[][];
+  minimumNoticeHours: number;
+}
+
+const seedConfig: ScheduleConfig = {
+  slotTimes,
+  bookedSlots,
+  minimumNoticeHours,
+};
+
+export function buildBookingDays(
+  now: Date,
+  count = 7,
+  config: ScheduleConfig = seedConfig,
+): BookingDay[] {
   const today = new TZDate(now, TIME_ZONE);
-  const cutoff = now.getTime() + minimumNoticeHours * 60 * 60 * 1000;
+  const cutoff = now.getTime() + config.minimumNoticeHours * 60 * 60 * 1000;
 
   return Array.from({ length: count }, (_, offset) => {
     const date = addDays(today, offset);
-    const booked = bookedSlots[date.getDay()];
+    const booked = config.bookedSlots[date.getDay()];
 
     return {
       id: format(date, "yyyy-MM-dd"),
@@ -19,7 +38,7 @@ export function buildBookingDays(now: Date, count = 7): BookingDay[] {
       day: date.getDate(),
       label: format(date, "EEE, MMM d"),
       month: format(date, "MMMM yyyy"),
-      slots: slotTimes.map((time, index) => {
+      slots: config.slotTimes.map((time, index) => {
         const [hours, minutes] = time.split(":").map(Number);
         const start = new TZDate(
           date.getFullYear(),

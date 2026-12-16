@@ -7,10 +7,15 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "typecheck": "next typegen && tsc --noEmit",
+    "typecheck": "next typegen && tsc --noEmit && tsc --noEmit -p tsconfig.scripts.json",
     "test": "vitest run",
+    "test:int": "vitest run --config vitest.integration.config.mts",
     "test:e2e": "playwright test",
-    "lhci": "pnpm build && lhci autorun"
+    "lhci": "pnpm build && lhci autorun",
+    "db:generate": "drizzle-kit generate",
+    "db:migrate": "drizzle-kit migrate",
+    "db:reset": "supabase db reset",
+    "db:seed": "node --experimental-strip-types scripts/seed.ts"
   },
   "dependencies": {
     "@date-fns/tz": "^1.5.0",

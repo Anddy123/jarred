@@ -29,3 +29,18 @@ test("nextWeekday skips today", () => {
   expect(nextWeekday(lateWednesday, 4)).toBe("Thu, Dec 17");
   expect(nextWeekday(lateWednesday, 3)).toBe("Wed, Dec 23");
 });
+
+test("accepts schedule config (from the DB) instead of the seed constants", () => {
+  const [, thursday] = buildBookingDays(lateWednesday, 7, {
+    slotTimes: ["05:00", "12:00"],
+    bookedSlots: [[], [], [], [], [0], [], []],
+    minimumNoticeHours: 12,
+  });
+  // Thursday (index 4) has slot 0 booked; slot 0 is also inside notice window.
+  expect(thursday.slots.map((slot) => slot.label)).toEqual([
+    "5:00 AM",
+    "12:00 PM",
+  ]);
+  expect(thursday.slots[0].taken).toBe(true);
+  expect(thursday.slots[1].taken).toBe(false);
+});
