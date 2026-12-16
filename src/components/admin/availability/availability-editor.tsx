@@ -1,40 +1,73 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useState, useTransition } from "react";
+import { saveAvailability } from "@/app/admin/availability/actions";
 import { Button } from "@/components/ui/button";
 import { SelectField } from "@/components/ui/field";
 import { MonoLabel } from "@/components/ui/mono-label";
 import type { Availability, DayHours } from "@/data/types";
 import { DayRow } from "./day-row";
+import { TimeOff } from "./time-off";
 
 interface AvailabilityEditorProps {
   initialDays: DayHours[];
   initialRules: Availability["rules"];
-  children: ReactNode;
+  initialTimeOff: Availability["timeOff"];
 }
 
 export function AvailabilityEditor({
   initialDays,
   initialRules,
-  children,
+  initialTimeOff,
 }: AvailabilityEditorProps) {
   const [days, setDays] = useState(initialDays);
   const [rules, setRules] = useState(initialRules);
+  const [timeOff, setTimeOff] = useState(initialTimeOff);
   const [saved, setSaved] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [pending, startTransition] = useTransition();
+
+  function markDirty() {
+    setSaved(false);
+    setError(null);
+  }
 
   function updateDay(next: DayHours) {
     setDays((current) =>
       current.map((day) => (day.name === next.name ? next : day)),
     );
-    setSaved(false);
+    markDirty();
   }
 
   function updateRule(label: string, value: string) {
     setRules((current) =>
       current.map((rule) => (rule.label === label ? { ...rule, value } : rule)),
     );
-    setSaved(false);
+    markDirty();
   }
+
+  function updateTimeOff(next: Availability["timeOff"]) {
+    setTimeOff(next);
+    markDirty();
+  }
+
+  function save() {
+    startTransition(async () => {
+      const result = await saveAvailability({ days, rules, timeOff });
+      if (result.ok) {
+        setSaved(true);
+        setError(null);
+      } else {
+        setError(result.error ?? "Could not save availability.");
+      }
+    });
+  }
+
+  const status = error
+    ? error
+    : saved
+      ? "Saved · clients see these times"
+      : "Unsaved changes";
 
   return (
     <>
@@ -73,16 +106,25 @@ export function AvailabilityEditor({
               />
             ))}
           </section>
-          {children}
+          <TimeOff entries={timeOff} onChange={updateTimeOff} />
         </div>
       </div>
 
       <div className="mt-[28px] flex flex-wrap items-center justify-end gap-[12px]">
-        <MonoLabel size="sm" role="status" tone={saved ? "success" : "warning"}>
-          {saved ? "Saved · clients see these times" : "Unsaved changes"}
+        <MonoLabel
+          size="sm"
+          role="status"
+          tone={error ? "warning" : saved ? "success" : "warning"}
+        >
+          {status}
         </MonoLabel>
-        <Button className="px-[24px]" onClick={() => setSaved(true)}>
-          Save availability
+        <Button
+          className="px-[24px]"
+          onClick={save}
+          disabled={pending}
+          aria-busy={pending}
+        >
+          {pending ? "Saving…" : "Save availability"}
         </Button>
       </div>
     </>
