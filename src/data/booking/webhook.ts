@@ -9,6 +9,7 @@ import { expireDeadHolds, lockCalendar, slotIsOpen } from "./calendar";
 import { checkoutHandlerFor } from "./handlers";
 import { releaseHold } from "./holds";
 import { sendBookingPaid } from "./notify";
+import { applyEarlierRefund, applyFailedRefund, applyRefund } from "./refunds";
 import { serviceAsSold } from "./sold-terms";
 import { syncSubscription } from "./subscription";
 
@@ -24,7 +25,6 @@ type EventHandler<T extends Stripe.Event.Type> = (
   now: Date,
 ) => Promise<AfterCommit[]>;
 
-// Add refund events here, from their own file.
 const eventHandlers: {
   [T in Stripe.Event.Type]?: EventHandler<T>;
 } = {
@@ -39,6 +39,9 @@ const eventHandlers: {
   "customer.subscription.created": syncSubscription,
   "customer.subscription.updated": syncSubscription,
   "customer.subscription.deleted": syncSubscription,
+  "charge.refunded": applyRefund,
+  "refund.failed": applyFailedRefund,
+  "refund.updated": applyFailedRefund,
 };
 
 /** Safe to call again with the same event, and with events in any order. */
@@ -109,7 +112,7 @@ async function applyPaidCheckout(
     name: booking.contactName,
     phone: booking.contactPhone,
   });
-  const { purchaseId } = await handler.recordSale(tx, {
+  const { purchaseId, afterCommit = [] } = await handler.recordSale(tx, {
     session,
     service,
     clientId: client.id,
@@ -130,7 +133,14 @@ async function applyPaidCheckout(
     })
     .where(eq(bookings.id, bookingId));
 
+  if (purchaseId) {
+    const refund = await applyEarlierRefund(tx, purchaseId, now);
+    if (refund.revoked) return refund.afterCommit;
+    afterCommit.push(...refund.afterCommit);
+  }
+
   return [
+    ...afterCommit,
     () =>
       sendBookingPaid({
         bookingId,

@@ -2,7 +2,9 @@ import { render } from "@react-email/components";
 import { expect, test } from "vitest";
 import { BookingCancelled } from "./booking-cancelled";
 import { BookingReceipt } from "./booking-receipt";
+import { CoachAlert } from "./coach-alert";
 import { CoachNewBooking } from "./coach-new-booking";
+import { SessionsCancelled } from "./sessions-cancelled";
 
 const shared = {
   brand: "Brand",
@@ -69,4 +71,31 @@ test("the cancellation email says what happened to the session credit", async ()
   expect(returned).not.toContain("<b>Jordan");
   expect(await email("used")).toContain("still counts as used");
   expect(await email("none")).not.toMatch(/balance|counts as used/);
+});
+
+test("the client's email lists every session a refund cancelled", async () => {
+  const html = await render(
+    <SessionsCancelled
+      brand="Brand"
+      clientName="Jordan"
+      serviceName="8 sessions"
+      cancelled={["Thu, Dec 17 at 9:00 AM", "Fri, Dec 18 at 10:00 AM"]}
+      bookUrl="https://example.com/book"
+    />,
+  );
+  expect(html).toContain("Thu, Dec 17 at 9:00 AM");
+  expect(html).toContain("Fri, Dec 18 at 10:00 AM");
+  expect(html).toContain('href="https://example.com/book"');
+});
+
+test("a coach alert escapes the client's name", async () => {
+  const html = await render(
+    <CoachAlert
+      brand="Brand"
+      heading="Refund failed"
+      text="It didn't go through."
+      rows={[["Client", "<b>Jordan</b>"]]}
+    />,
+  );
+  expect(html).toContain("&lt;b&gt;Jordan");
 });

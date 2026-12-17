@@ -6,6 +6,7 @@ import { packCheckout } from "./pack";
 import { singleCheckout } from "./single";
 import { subscriptionCheckout } from "./subscription";
 import type { SoldTerms } from "./sold-terms";
+import type { AfterCommit } from "./webhook";
 
 // How each service type is sold. To sell a new type, write its CheckoutHandler
 // in its own file and register it here; a type with no handler can't be bought.
@@ -35,7 +36,10 @@ export interface CheckoutHandler {
    * Records what was bought. The returned purchase is attached to the booking;
    * null when the booking isn't paid from a purchase.
    */
-  recordSale(tx: Tx, sale: Sale): Promise<{ purchaseId: string | null }>;
+  recordSale(
+    tx: Tx,
+    sale: Sale,
+  ): Promise<{ purchaseId: string | null; afterCommit?: AfterCommit[] }>;
 }
 
 const handlers: Partial<Record<ServiceType, CheckoutHandler>> = {

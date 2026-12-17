@@ -1,9 +1,6 @@
 import sharp from "sharp";
 import { afterEach, describe, expect, test } from "vitest";
-import {
-  deleteCoachPhoto,
-  uploadCoachPhoto,
-} from "@/data/photo-storage";
+import { deleteCoachPhoto, uploadCoachPhoto } from "@/data/photo-storage";
 
 // Exercises the Storage side of the photo upload against the real local
 // Supabase Storage service (port 54321 of the shared stack). It does NOT use
@@ -22,7 +19,12 @@ afterEach(async () => {
 async function pngWithExif(): Promise<Buffer> {
   // A JPEG carrying EXIF; uploadCoachPhoto should re-encode and strip it.
   return sharp({
-    create: { width: 24, height: 24, channels: 3, background: { r: 9, g: 9, b: 9 } },
+    create: {
+      width: 24,
+      height: 24,
+      channels: 3,
+      background: { r: 9, g: 9, b: 9 },
+    },
   })
     .jpeg()
     .withMetadata({ exif: { IFD0: { Software: "camera" } } })
