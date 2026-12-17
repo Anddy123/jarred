@@ -8,6 +8,13 @@ import type { CheckoutMetadata, Sale } from "./handlers";
 
 const DAY = 24 * 60 * 60 * 1000;
 
+/** When sessions bought at `from` lapse; null for never. */
+export function expiryOf(service: Service, from: Date): Date | null {
+  return service.expiryDays > 0
+    ? new Date(from.getTime() + service.expiryDays * DAY)
+    : null;
+}
+
 export function oneTimePayment(
   service: Service,
   metadata: CheckoutMetadata,
@@ -44,10 +51,7 @@ export async function recordPurchase(
       clientId,
       serviceId: service.id,
       sessions: service.sessions,
-      expiresAt:
-        service.expiryDays > 0
-          ? new Date(now.getTime() + service.expiryDays * DAY)
-          : null,
+      expiresAt: expiryOf(service, now),
       amountPaidCents: session.amount_total ?? 0,
       stripeCheckoutSessionId: session.id,
       stripePaymentIntentId: typeof intent === "string" ? intent : intent?.id,

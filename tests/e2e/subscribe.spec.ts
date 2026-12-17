@@ -24,7 +24,8 @@ test("subscribes, gets programming, and loses it on cancelling", async ({
   await expect(page.getByRole("complementary")).toContainText("$199 a month");
   await page.getByRole("button", { name: "Continue" }).click();
 
-  // A week no other spec books in; each project takes its own end of the day.
+  // The pack spec also books this week, but takes its first open day. Each
+  // project has its own end of the day.
   for (let week = 0; week < 3; week++) {
     await page.getByRole("button", { name: "Next week" }).click();
   }

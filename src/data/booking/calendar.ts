@@ -1,5 +1,16 @@
 import "server-only";
-import { and, asc, eq, gt, isNotNull, lte, ne, or, sql } from "drizzle-orm";
+import {
+  and,
+  asc,
+  eq,
+  gt,
+  isNotNull,
+  lte,
+  ne,
+  or,
+  sql,
+  type SQL,
+} from "drizzle-orm";
 import { schema, type Db, type Tx } from "@/db";
 import {
   isSlotOpen,
@@ -59,6 +70,19 @@ export async function readSchedule(db: Db | Tx, now: Date): Promise<Schedule> {
   };
 }
 
+/** Bookings that are on the calendar: confirmed, or held and not yet lapsed. */
+export function occupiesSlot(now: Date): SQL | undefined {
+  const { bookings } = schema;
+  return or(
+    eq(bookings.status, "confirmed"),
+    and(
+      eq(bookings.status, "pending"),
+      isNotNull(bookings.holdExpiresAt),
+      gt(bookings.holdExpiresAt, now),
+    ),
+  );
+}
+
 interface CalendarOptions {
   now: Date;
   /** Session length. */
@@ -82,14 +106,7 @@ export async function readCalendar(
     .where(
       and(
         gt(bookings.endsAt, from),
-        or(
-          eq(bookings.status, "confirmed"),
-          and(
-            eq(bookings.status, "pending"),
-            isNotNull(bookings.holdExpiresAt),
-            gt(bookings.holdExpiresAt, now),
-          ),
-        ),
+        occupiesSlot(now),
         excludeBookingId ? ne(bookings.id, excludeBookingId) : undefined,
       ),
     );

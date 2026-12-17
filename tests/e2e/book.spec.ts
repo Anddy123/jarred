@@ -1,5 +1,6 @@
 import { readFile } from "node:fs/promises";
 import { expect, test, type Page, type TestInfo } from "@playwright/test";
+import { saveSignedInState } from "./support/auth";
 import { runId } from "./support/env";
 
 // Payment goes through the local Stripe stub, which sends the app a signed
@@ -144,17 +145,49 @@ test("backing out of Stripe leaves the same time open to that visitor", async ({
   expect(await reachStripe(email)).toEqual(first);
 });
 
-test("changing day clears the time, and packs say they aren't on sale yet", async ({
-  page,
-}) => {
-  await pickService(page, /8-session pack/);
-  const next = page.getByRole("button", { name: "Continue" });
-  await expect(
-    page.getByText("8-session pack can't be booked online yet."),
-  ).toBeVisible();
-  await expect(next).toBeDisabled();
+test("buys an 8-session pack, and the portal shows what is left", async ({
+  browser,
+}, testInfo) => {
+  // Signed in from the start: paying links the purchase to this email's client.
+  const email = `pack-${runId}-${testInfo.project.name}@example.com`;
+  const state = testInfo.outputPath("pack-client.json");
+  await saveSignedInState(email, state);
+  const context = await browser.newContext({ storageState: state });
+  const page = await context.newPage();
 
-  await page.getByRole("button", { name: /Assessment session/ }).click();
+  await page.goto("/portal");
+  await expect(page.getByText("No sessions left")).toBeVisible();
+
+  await pickService(page, /8-session pack/);
+  await expect(page.getByRole("complementary")).toContainText("$680");
+  const next = page.getByRole("button", { name: "Continue" });
+  await next.click();
+  const { day, time } = await pickTime(page, 3, testInfo);
+  await next.click();
+  await fillDetails(page, email);
+  await page.getByRole("checkbox").click();
+  await page.getByRole("button", { name: "Pay $680 & book" }).click();
+
+  await expect(page.getByRole("heading", { name: "Pay $680" })).toBeVisible();
+  await page.getByRole("button", { name: "Pay", exact: true }).click();
+  await expect(
+    page.getByRole("heading", { name: "You're booked." }),
+  ).toBeVisible();
+  await expect(page.getByRole("main")).toContainText(`${day} at ${time}`);
+
+  const download = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Add to calendar" }).click();
+  const file = await readFile(await (await download).path(), "utf8");
+  expect(file).toContain("SUMMARY:8-session pack");
+
+  await page.getByRole("link", { name: /Open your client portal/ }).click();
+  await expect(page.getByText("7 of 8 left")).toBeVisible();
+  await context.close();
+});
+
+test("changing day clears the time", async ({ page }) => {
+  await pickService(page, /Assessment session/);
+  const next = page.getByRole("button", { name: "Continue" });
   await next.click();
   await openTimes(page).first().click();
   await expect(next).toBeEnabled();
