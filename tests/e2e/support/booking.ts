@@ -9,15 +9,22 @@ export const openTimes = (page: Page) =>
  * Selects an open time some weeks ahead. Everything here shares one database, so
  * stay out of each other's way: each test has its own week, each project its own
  * end of the day, and nobody uses Mondays, which an admin test switches off.
+ * `lastDay` starts from the week's other end, for a week that is already in use.
  */
-export async function pickTime(page: Page, weeksAhead: number, info: TestInfo) {
+export async function pickTime(
+  page: Page,
+  weeksAhead: number,
+  info: TestInfo,
+  { lastDay = false } = {},
+) {
   for (let week = 0; week < weeksAhead; week++) {
     await page.getByRole("button", { name: "Next week" }).click();
   }
   const days = page
     .getByRole("group", { name: "Day", exact: true })
     .getByRole("button", { name: /^(?!Mon)/ });
-  for (const day of await days.all()) {
+  const inOrder = await days.all();
+  for (const day of lastDay ? inOrder.reverse() : inOrder) {
     await day.click();
     await expect(day).toHaveAttribute("aria-pressed", "true");
     const open = openTimes(page);

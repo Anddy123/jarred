@@ -38,7 +38,9 @@ test("a client books their last paid session without paying again", async ({
   await expect(page.getByText("1 session left")).toBeVisible();
   const book = page.getByRole("button", { name: "Book session" });
   await expect(book).toBeDisabled();
-  const { day, time } = await pickTime(page, 0, testInfo);
+  const { day, time } = await pickTime(page, 0, testInfo, {
+    lastDay: true,
+  });
   await expect(page.getByText("8-session pack · 60 min")).toBeVisible();
   await book.click();
 
