@@ -9,8 +9,10 @@ export interface CalendarEvent {
 
 const stamp = (date: Date) => date.toISOString().replace(/[-:]|\.\d{3}/g, "");
 
+// RFC 5545 TEXT: backslash, semicolon and comma get a backslash (in one pass,
+// so a backslash is escaped before any escape is added), newlines become \n.
 const escapeText = (text: string) =>
-  text.replace(/[\;,]/g, "\\$&").replace(/\r?\n/g, "\\n");
+  text.replace(/[\\;,]/g, "\\$&").replace(/\r?\n/g, "\\n");
 
 /** An .ics file with one session in it. */
 export function buildCalendarFile({

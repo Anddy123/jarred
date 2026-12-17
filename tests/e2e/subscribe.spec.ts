@@ -1,12 +1,13 @@
 import { join } from "node:path";
 import { expect, test } from "@playwright/test";
+import postgres from "postgres";
 import { saveSignedInState } from "./support/auth";
 import { coachState, port, runId } from "./support/env";
 
 // Subscribing through the Stripe stub, which announces the subscription before
 // the Checkout session, then managing it from the portal.
 
-test("subscribes, gets programming, and loses it on cancelling", async ({
+test("subscribes, gets programming, and keeps it to the period end on cancelling", async ({
   page,
   browser,
 }, testInfo) => {
@@ -64,28 +65,48 @@ test("subscribes, gets programming, and loses it on cancelling", async ({
 
   await portal.getByRole("button", { name: "Manage subscription" }).click();
   await portal.getByRole("button", { name: "Cancel now" }).click();
+  // Cancelled at once, the month already paid for keeps its programming;
+  // only the subscription card goes.
   await expect(
-    portal.getByRole("heading", { name: "Programming ended" }),
-  ).toBeVisible();
-  await expect(portal.getByText("5 / 13 sets")).toBeHidden();
+    portal.getByRole("button", { name: "Manage subscription" }),
+  ).toBeHidden();
+  await expect(portal.getByText("5 / 13 sets")).toBeVisible();
   await context.close();
 });
 
-test.describe("signed in without a subscription", () => {
+test("a signed-in client without a client row or subscription gets a working portal", async ({
+  browser,
+}, testInfo) => {
+  const email = `no-row-${runId}-${testInfo.project.name}@example.com`;
+  const state = testInfo.outputPath("no-row-client.json");
+  const userId = await saveSignedInState(email, state);
+  // As if the row was never made at sign-in.
+  const sql = postgres(process.env.DATABASE_URL!, { max: 1 });
+  await sql`delete from clients where user_id = ${userId}`;
+
+  const context = await browser.newContext({ storageState: state });
+  const page = await context.newPage();
+  await page.goto("/portal");
+  await expect(
+    page.getByRole("heading", { name: "No programming yet" }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("link", { name: "Start online coaching" }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Manage subscription" }),
+  ).toBeHidden();
+  const rows = await sql`select 1 from clients where user_id = ${userId}`;
+  expect(rows).toHaveLength(1);
+  await sql.end();
+  await context.close();
+});
+
+test.describe("the coach", () => {
   test.use({ storageState: coachState });
 
-  test("the portal says programming comes with online coaching", async ({
-    page,
-  }) => {
+  test("visiting the portal lands in the admin area", async ({ page }) => {
     await page.goto("/portal");
-    await expect(
-      page.getByRole("heading", { name: "No programming yet" }),
-    ).toBeVisible();
-    await expect(
-      page.getByRole("link", { name: "Start online coaching" }),
-    ).toBeVisible();
-    await expect(
-      page.getByRole("button", { name: "Manage subscription" }),
-    ).toBeHidden();
+    await expect(page).toHaveURL(/\/admin$/);
   });
 });

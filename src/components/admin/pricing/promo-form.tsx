@@ -5,6 +5,7 @@ import { createPromoCodeAction } from "@/app/admin/pricing/actions";
 import { Button } from "@/components/ui/button";
 import { SelectField, TextField } from "@/components/ui/field";
 import { PROMO_LIMITS } from "@/data/promos/input";
+import { dollarsToCents } from "@/lib/format";
 import { wholeNumber } from "./draft";
 
 const kinds = [
@@ -33,7 +34,7 @@ export function PromoForm({
       const result = await createPromoCodeAction({
         code,
         percentOff: kind === "percent" ? Number(value) : null,
-        amountOffCents: kind === "amount" ? Number(value) * 100 : null,
+        amountOffCents: kind === "amount" ? dollarsToCents(value) : null,
         maxRedemptions: uses ? Number(uses) : null,
         expiresOn: expiresOn || null,
       }).catch(() => ({

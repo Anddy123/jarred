@@ -12,7 +12,7 @@ import {
   type RescheduleResult,
 } from "@/data/booking/reschedule";
 import { CACHE_TAGS } from "@/data/cache-tags";
-import { getClientByUserId } from "@/data/clients";
+import { clientForSessionUser } from "@/data/clients";
 import { requireClient } from "@/lib/auth/session";
 
 // Who is acting comes from the session. The booking id comes from the browser,
@@ -38,7 +38,7 @@ export async function cancelMySession(
   const parsed = cancelSchema.safeParse(input);
   if (!parsed.success)
     return { ok: false, error: "Check the session and try again." };
-  const client = await getClientByUserId(user.id);
+  const client = await clientForSessionUser(user);
   if (!client) return { ok: false, error: NOT_FOUND };
 
   const { bookingId } = parsed.data;
@@ -90,7 +90,7 @@ export async function rescheduleMySession(
   const parsed = rescheduleSchema.safeParse(input);
   if (!parsed.success)
     return { ok: false, error: "Pick a time and try again." };
-  const client = await getClientByUserId(user.id);
+  const client = await clientForSessionUser(user);
   if (!client) return { ok: false, error: NOT_FOUND };
 
   const { bookingId } = parsed.data;

@@ -15,7 +15,7 @@ import {
   cancelOutcome,
 } from "@/data/booking/cancel-window";
 import { listUpcomingSessions } from "@/data/booking/sessions";
-import { getClientByUserId } from "@/data/clients";
+import { clientForSessionUser } from "@/data/clients";
 import { fillCancellationHours } from "@/data/policy-copy";
 import {
   getCancellationHours,
@@ -42,7 +42,7 @@ export default async function PortalPage() {
   const now = new Date();
   const [today, client, lateCancelHours, site] = await Promise.all([
     getPortalToday(),
-    getClientByUserId(user.id),
+    clientForSessionUser(user),
     getCancellationHours(),
     getSiteContent(),
   ]);

@@ -132,7 +132,7 @@ export function sendSubscriptionRefundAlert({
   return alertCoach({
     subject: `Subscription payment refunded: ${nameOf(sale)}`,
     heading: "Subscription still running",
-    text: "A subscription payment was refunded, but that doesn't end the subscription. The client keeps their programming and will be charged again next month. To end both, cancel the subscription in Stripe.",
+    text: "A subscription payment was refunded, but that doesn't end the subscription. The client keeps their programming and will be charged again next month. Cancelling the subscription in Stripe stops the charges; their programming then runs to the end of the current billing period.",
     rows: rowsFor(sale, "Refunded", amountCents),
     replyTo: sale.clientEmail,
     idempotencyKey: `subscription-refund-${key}`,

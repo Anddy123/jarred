@@ -10,7 +10,7 @@ import { MonoLabel } from "@/components/ui/mono-label";
 import { canClientReschedule } from "@/data/booking/cancel-window";
 import { beforeExpiry, markTaken } from "@/data/booking/credit-rules";
 import { getClientSession } from "@/data/booking/sessions";
-import { getClientByUserId } from "@/data/clients";
+import { clientForSessionUser } from "@/data/clients";
 import {
   getBookingDays,
   getCancellationHours,
@@ -32,7 +32,7 @@ export default async function ReschedulePage({
   const user = await requireClient();
   const id = z.uuid().safeParse((await params).id);
   if (!id.success) notFound();
-  const client = await getClientByUserId(user.id);
+  const client = await clientForSessionUser(user);
   // Only the client's own booking: someone else's id reads as not there.
   const session = client && (await getClientSession(client.id, id.data));
   if (!session) notFound();

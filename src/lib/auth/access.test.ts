@@ -46,10 +46,13 @@ describe("decideAccess", () => {
     ).toEqual({ allow: true });
   });
 
-  test("the owner may also enter the portal", () => {
-    expect(
-      decideAccess({ path: "/portal", email: owner, ownerEmail: owner }),
-    ).toEqual({ allow: true });
+  test("the owner has no portal and is sent to the admin area", () => {
+    for (const path of ["/portal", "/portal/book"]) {
+      expect(decideAccess({ path, email: owner, ownerEmail: owner })).toEqual({
+        allow: false,
+        redirectTo: "/admin",
+      });
+    }
   });
 
   test("unauthenticated admin visitor is redirected to login", () => {
