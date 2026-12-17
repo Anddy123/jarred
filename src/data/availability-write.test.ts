@@ -2,14 +2,12 @@ import { describe, expect, test } from "vitest";
 import { availability as seedAvailability } from "./seed";
 import {
   availabilitySaveSchema,
-  parseMinimumNoticeHours,
   toAvailabilityWrite,
 } from "./availability-write";
 
 // Pure, DB-free coverage of the availability write path: validation of the
 // coach's edits and the transform into the rows queries.ts reads back. The
-// behaviour these lock in is "what the coach saves is what clients see",
-// including the min-notice rule driving the slot engine's cutoff.
+// behaviour these lock in is "what the coach saves is what clients see".
 
 const validPayload = {
   days: seedAvailability.days,
@@ -74,43 +72,55 @@ describe("availabilitySaveSchema", () => {
   });
 });
 
-describe("parseMinimumNoticeHours", () => {
-  test("reads the hours integer from the Minimum notice rule", () => {
-    expect(parseMinimumNoticeHours(seedAvailability.rules)).toBe(12);
+describe("time off and rules the slot engine can't use", () => {
+  test("rejects dates it can't read, quoting them", () => {
+    const result = availabilitySaveSchema.safeParse({
+      ...validPayload,
+      timeOff: [{ dates: "next week", reason: "Holiday" }],
+    });
+    expect(result.error?.issues[0].message).toBe(
+      'Can\'t read the time off dates "next week". Write them like Dec 24 – Dec 26.',
+    );
   });
 
-  test("follows the rule when the coach changes it", () => {
-    const rules = seedAvailability.rules.map((rule) =>
-      rule.label === "Minimum notice" ? { ...rule, value: "24 hours" } : rule,
-    );
-    expect(parseMinimumNoticeHours(rules)).toBe(24);
+  test("rejects a payload with a rule missing", () => {
+    const result = availabilitySaveSchema.safeParse({
+      ...validPayload,
+      rules: validPayload.rules.slice(1),
+    });
+    expect(result.success).toBe(false);
   });
 });
 
 describe("toAvailabilityWrite", () => {
-  test("preserves the slot engine inputs and derives min-notice from rules", () => {
-    const changed = {
-      ...validPayload,
-      rules: validPayload.rules.map((rule) =>
-        rule.label === "Minimum notice" ? { ...rule, value: "24 hours" } : rule,
-      ),
-    };
-    const write = toAvailabilityWrite(changed);
+  const now = new Date("2026-12-16T18:00:00Z");
 
-    expect(write.availability.days).toEqual(changed.days);
-    expect(write.availability.rules).toEqual(changed.rules);
-    // Driving the slot cutoff: the integer tracks the rule the coach picked.
-    expect(write.availability.minimumNoticeHours).toBe(24);
+  test("stores the dates time off was read as, in order", () => {
+    expect(toAvailabilityWrite(validPayload, now).timeOff).toEqual([
+      {
+        dates: "Dec 24 – Dec 26",
+        reason: "Holiday",
+        sort: 0,
+        startsOn: "2026-12-24",
+        endsOn: "2026-12-26",
+      },
+      {
+        dates: "Jan 1",
+        reason: "New Year",
+        sort: 1,
+        startsOn: "2027-01-01",
+        endsOn: "2027-01-01",
+      },
+    ]);
   });
 
-  test("maps time off to stable, ordered rows", () => {
-    const write = toAvailabilityWrite(validPayload);
-    expect(write.timeOff).toEqual(
-      validPayload.timeOff.map((entry, index) => ({
-        dates: entry.dates,
-        reason: entry.reason,
-        sort: index,
-      })),
-    );
+  test("saving again after time off has passed doesn't move it a year on", () => {
+    const stored = new Map([
+      ["Dec 24 – Dec 26", { startsOn: "2026-12-24", endsOn: "2026-12-26" }],
+    ]);
+    const later = new Date("2027-01-10T18:00:00Z");
+    expect(
+      toAvailabilityWrite(validPayload, later, stored).timeOff[0].startsOn,
+    ).toBe("2026-12-24");
   });
 });

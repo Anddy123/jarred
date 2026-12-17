@@ -49,3 +49,6 @@ next-env.d.ts
 
 # agent worktrees
 .claude/worktrees/
+
+# Playwright signed-in state
+/playwright/.auth/

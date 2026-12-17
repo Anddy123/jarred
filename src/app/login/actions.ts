@@ -3,16 +3,13 @@
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { emailSchema } from "@/lib/auth/login-schema";
-import { LOGIN_PATH } from "@/lib/auth/access";
+import { CONFIRM_PATH, LOGIN_PATH } from "@/lib/auth/access";
+import { siteUrl } from "@/lib/site-url";
 
 export interface LoginState {
   ok: boolean;
   message: string;
   email?: string;
-}
-
-function siteUrl(): string {
-  return process.env.NEXT_PUBLIC_SITE_URL ?? "http://127.0.0.1:3000";
 }
 
 /**
@@ -33,7 +30,7 @@ export async function requestMagicLink(
   const { error } = await supabase.auth.signInWithOtp({
     email: parsed.data.email,
     options: {
-      emailRedirectTo: `${siteUrl()}/auth/confirm`,
+      emailRedirectTo: `${siteUrl()}${CONFIRM_PATH}`,
     },
   });
 

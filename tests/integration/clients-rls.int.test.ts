@@ -5,8 +5,8 @@ import postgres from "postgres";
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
 
 // Integration test for the `clients` table RLS contract (#2):
-//   - an authenticated client may read/write ONLY its own row (auth.uid() = user_id)
-//   - another authenticated client cannot see or mutate that row
+//   - an authenticated client may read ONLY its own row (auth.uid() = user_id)
+//   - it may not write any row, its own included, so it can't claim an email
 //   - the service-role path (RLS bypass) has full access
 //
 // RLS is observed through the Postgres role + JWT-claim seam exactly as GoTrue
@@ -20,7 +20,11 @@ const BASE_URL =
   process.env.TEST_DATABASE_URL ??
   "postgresql://postgres:postgres@127.0.0.1:54322/postgres";
 
-const MIGRATIONS = ["0000_foundation.sql", "0001_clients_auth.sql"];
+const MIGRATIONS = [
+  "0000_foundation.sql",
+  "0001_clients_auth.sql",
+  "0003_booking.sql",
+];
 
 // Minimal GoTrue-compatible auth shim: auth.uid() reads the uuid from the
 // `request.jwt.claims` GUC the way Supabase's real function does.
@@ -114,9 +118,9 @@ afterAll(async () => {
 });
 
 describe("clients table RLS", () => {
-  test("a client can insert and read back only its own row", async () => {
+  test("a client can read its own row", async () => {
+    await root`INSERT INTO clients (user_id, email, name) VALUES (${userA}, ${"a@example.com"}, ${"Client A"})`;
     await asUser(root, userA, async (tx) => {
-      await tx`INSERT INTO clients (user_id, email, name) VALUES (${userA}, ${"a@example.com"}, ${"Client A"})`;
       const rows = await tx`SELECT user_id, email FROM clients`;
       expect(rows).toHaveLength(1);
       expect(rows[0].email).toBe("a@example.com");
@@ -135,17 +139,43 @@ describe("clients table RLS", () => {
     });
   });
 
-  test("a client cannot insert a row owned by someone else", async () => {
+  test("a client cannot insert a row, not even for itself", async () => {
+    const stranger = randomUUID();
     await expect(
-      asUser(root, userA, async (tx) => {
-        await tx`INSERT INTO clients (user_id, email) VALUES (${userB}, ${"spoof@example.com"})`;
+      asUser(root, stranger, async (tx) => {
+        await tx`INSERT INTO clients (user_id, email) VALUES (${stranger}, ${"victim@example.com"})`;
       }),
-    ).rejects.toThrow();
+    ).rejects.toThrow(/row-level security/);
+  });
+
+  test("a client cannot change its own email or delete its row", async () => {
+    await asUser(root, userA, async (tx) => {
+      const update = await tx`UPDATE clients SET email = ${"b@example.com"}`;
+      const remove = await tx`DELETE FROM clients`;
+      expect([update.count, remove.count]).toEqual([0, 0]);
+    });
+  });
+
+  test("purchases, bookings and Stripe events are closed to clients", async () => {
+    await root.unsafe(
+      `GRANT SELECT ON purchases, bookings, stripe_events TO authenticated`,
+    );
+    await root`INSERT INTO stripe_events (id, type) VALUES ('evt_1', 'x')`;
+    await asUser(root, userA, async (tx) => {
+      expect(await tx`SELECT id FROM stripe_events`).toHaveLength(0);
+    });
+    const [{ open }] = await root`
+      SELECT count(*)::int AS open FROM pg_class c
+      WHERE c.relname IN ('purchases', 'bookings', 'stripe_events')
+        AND (NOT c.relrowsecurity OR EXISTS (
+          SELECT 1 FROM pg_policies p WHERE p.tablename = c.relname))`;
+    expect(open).toBe(0);
   });
 
   test("a client cannot update another client's row", async () => {
     await asUser(root, userA, async (tx) => {
-      const result = await tx`UPDATE clients SET name = ${"hacked"} WHERE user_id = ${userB}`;
+      const result =
+        await tx`UPDATE clients SET name = ${"hacked"} WHERE user_id = ${userB}`;
       // RLS makes B's row invisible to A, so the UPDATE matches nothing.
       expect(result.count).toBe(0);
     });

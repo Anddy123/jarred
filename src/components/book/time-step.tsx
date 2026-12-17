@@ -1,4 +1,5 @@
 import { Toggle, ToggleGroup } from "@ui-sdk/react/toggle";
+import { Button } from "@/components/ui/button";
 import { MonoLabel } from "@/components/ui/mono-label";
 import type { BookingDay } from "@/data/types";
 import { cn } from "@/lib/utils";
@@ -7,19 +8,38 @@ import { StaggerItem, StepHeading } from "./step-motion";
 const option =
   "press w-full rounded-[2px] border border-line bg-bg text-text data-pressed:border-accent data-pressed:bg-accent data-pressed:text-bg";
 
+const DAYS_PER_PAGE = 7;
+
 export function TimeStep({
   days,
   day,
   startsAt,
+  instagram,
   onSelectDay,
   onSelectTime,
 }: {
   days: BookingDay[];
   day: BookingDay;
   startsAt: string | null;
+  /** The coach's handle, for when there is nothing to book. */
+  instagram: string;
   onSelectDay: (id: string) => void;
   onSelectTime: (startsAt: string) => void;
 }) {
+  if (!days.some((item) => item.slots.some((slot) => !slot.taken))) {
+    return <FullyBooked instagram={instagram} />;
+  }
+
+  // The week on screen is the one holding the selected day.
+  const weekStart =
+    Math.floor(days.indexOf(day) / DAYS_PER_PAGE) * DAYS_PER_PAGE;
+  const week = days.slice(weekStart, weekStart + DAYS_PER_PAGE);
+  const goToWeek = (start: number) => {
+    const next = days.slice(start, start + DAYS_PER_PAGE);
+    const open = next.find((item) => item.slots.some((slot) => !slot.taken));
+    onSelectDay((open ?? next[0]).id);
+  };
+
   return (
     <>
       <StepHeading
@@ -27,9 +47,29 @@ export function TimeStep({
         title="Pick a time"
         intro="All times Arizona time (MST). Early slots fill first in summer."
       />
-      <MonoLabel as="div" className="mb-[12px]">
-        {day.month}
-      </MonoLabel>
+      <div className="mb-[12px] flex items-center justify-between gap-[12px]">
+        <MonoLabel as="div">{day.month}</MonoLabel>
+        <div className="flex gap-[8px]">
+          <Button
+            variant="secondary"
+            size="sm"
+            aria-label="Previous week"
+            disabled={weekStart === 0}
+            onClick={() => goToWeek(weekStart - DAYS_PER_PAGE)}
+          >
+            ←
+          </Button>
+          <Button
+            variant="secondary"
+            size="sm"
+            aria-label="Next week"
+            disabled={weekStart + DAYS_PER_PAGE >= days.length}
+            onClick={() => goToWeek(weekStart + DAYS_PER_PAGE)}
+          >
+            →
+          </Button>
+        </div>
+      </div>
       <ToggleGroup
         aria-label="Day"
         deselectable={false}
@@ -37,7 +77,7 @@ export function TimeStep({
         onValueChange={([id]) => onSelectDay(id)}
         className="grid grid-cols-7 gap-[8px]"
       >
-        {days.map((item, index) => (
+        {week.map((item, index) => (
           <StaggerItem key={item.id} animated index={index}>
             <Toggle
               value={item.id}
@@ -56,7 +96,9 @@ export function TimeStep({
         ))}
       </ToggleGroup>
       <MonoLabel as="div" className="mt-[36px] mb-[12px]" aria-live="polite">
-        Available on {day.label}
+        {day.slots.some((slot) => !slot.taken)
+          ? `Available on ${day.label}`
+          : `No open times on ${day.label}. Try another day.`}
       </MonoLabel>
       <ToggleGroup
         aria-label={`Times on ${day.label}`}
@@ -80,6 +122,27 @@ export function TimeStep({
           </StaggerItem>
         ))}
       </ToggleGroup>
+    </>
+  );
+}
+
+function FullyBooked({ instagram }: { instagram: string }) {
+  const handle = instagram.replace(/^@/, "");
+  return (
+    <>
+      <StepHeading
+        animated
+        title="Fully booked"
+        intro="Every time on the calendar is taken right now. New times open up every day, and cancellations show here right away."
+      />
+      <a
+        href={`https://www.instagram.com/${encodeURIComponent(handle)}`}
+        target="_blank"
+        rel="noreferrer"
+        className="press inline-block rounded-[2px] border border-line-strong px-[24px] py-[16px] font-semibold"
+      >
+        Message @{handle} to ask about a time
+      </a>
     </>
   );
 }

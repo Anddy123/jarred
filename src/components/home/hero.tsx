@@ -73,20 +73,21 @@ export function Hero({ hero, stats, nextSlot }: HeroProps) {
             className="aspect-4/5"
           />
         </div>
-        {nextSlot && (
-          <div className="rise absolute bottom-[24px] left-0 flex items-center gap-[12px] border border-line bg-bg px-[18px] py-[14px] [animation-delay:900ms]">
-            <span
-              aria-hidden="true"
-              className="pulse-dot size-[8px] rounded-full bg-success"
-            />
-            <div>
-              <MonoLabel as="div">Next open slot</MonoLabel>
-              <div className="mt-[4px] text-[16px] font-semibold">
-                {nextSlot}
-              </div>
+        <div className="rise absolute bottom-[24px] left-0 flex items-center gap-[12px] border border-line bg-bg px-[18px] py-[14px] [animation-delay:900ms]">
+          <span
+            aria-hidden="true"
+            className={cn(
+              "size-[8px] rounded-full",
+              nextSlot ? "pulse-dot bg-success" : "bg-warning",
+            )}
+          />
+          <div>
+            <MonoLabel as="div">Next open slot</MonoLabel>
+            <div className="mt-[4px] text-[16px] font-semibold">
+              {nextSlot ?? "Fully booked · new times soon"}
             </div>
           </div>
-        )}
+        </div>
       </div>
     </section>
   );

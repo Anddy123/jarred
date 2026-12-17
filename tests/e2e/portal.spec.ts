@@ -1,4 +1,7 @@
 import { expect, test } from "@playwright/test";
+import { clientState } from "./support/env";
+
+test.use({ storageState: clientState });
 
 test("tapping a set logs it, and tapping again undoes it", async ({ page }) => {
   await page.goto("/portal");

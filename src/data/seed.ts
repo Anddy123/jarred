@@ -209,30 +209,6 @@ export const testimonials: Testimonial[] = ["1", "2", "3"].map((id) => ({
   photoUrl: null,
 }));
 
-export const slotTimes = [
-  "05:00",
-  "05:30",
-  "06:30",
-  "07:30",
-  "12:00",
-  "16:30",
-  "17:30",
-  "18:30",
-];
-
-// Indexes into slotTimes that are already booked, Sunday first.
-export const bookedSlots = [
-  [0, 1, 2, 3, 4],
-  [1, 4],
-  [0, 6],
-  [2, 5],
-  [1, 7],
-  [3],
-  [4, 5, 6, 7],
-];
-
-export const minimumNoticeHours = 12;
-
 export const portal: Omit<PortalToday, "nextSession"> & {
   nextSession: { weekday: number; detail: string };
 } = {

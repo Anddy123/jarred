@@ -1,5 +1,6 @@
 import "server-only";
 
+import { io } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import {
@@ -17,6 +18,8 @@ export interface SessionUser {
 
 /** The authenticated Supabase user for the current request, or null. */
 export async function getSessionUser(): Promise<SessionUser | null> {
+  // Supabase checks the token against the clock, so keep it out of prerenders.
+  await io();
   const supabase = await createClient();
   const {
     data: { user },

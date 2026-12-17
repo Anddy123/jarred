@@ -1,6 +1,8 @@
 import { drizzle } from "drizzle-orm/postgres-js";
 import postgres from "postgres";
+import { notInArray } from "drizzle-orm";
 import * as seed from "../src/data/seed.ts";
+import { parseTimeOffDates } from "../src/data/time-off.ts";
 import {
   AVAILABILITY_ID,
   toPromoCodeRow,
@@ -11,7 +13,8 @@ import {
 import * as schema from "../src/db/schema.ts";
 
 // Loads the demo data from src/data/seed.ts into the database. Idempotent:
-// clears the six tables then re-inserts. Run via `pnpm db:seed` against the
+// resets the six content tables. Services are updated in place because bookings
+// and purchases refer to them; clients, purchases and bookings are left alone. Run via `pnpm db:seed` against the
 // DATABASE_URL in the environment (local dev or an ephemeral test DB).
 
 export async function seedDatabase(
@@ -22,17 +25,28 @@ export async function seedDatabase(
   await db.delete(schema.testimonials);
   await db.delete(schema.siteContent);
   await db.delete(schema.promoCodes);
-  await db.delete(schema.services);
+  await db.delete(schema.services).where(
+    notInArray(
+      schema.services.id,
+      seed.services.map((service) => service.id),
+    ),
+  );
 
-  await db
-    .insert(schema.services)
-    .values(seed.services.map((service, i) => toServiceRow(service, i)));
+  for (const [i, service] of seed.services.entries()) {
+    const row = toServiceRow(service, i);
+    await db
+      .insert(schema.services)
+      .values(row)
+      .onConflictDoUpdate({ target: schema.services.id, set: row });
+  }
 
   await db
     .insert(schema.promoCodes)
     .values(seed.promoCodes.map((promo, i) => toPromoCodeRow(promo, i)));
 
-  await db.insert(schema.siteContent).values(toSiteContentRow(seed.siteContent));
+  await db
+    .insert(schema.siteContent)
+    .values(toSiteContentRow(seed.siteContent));
 
   await db
     .insert(schema.testimonials)
@@ -42,15 +56,13 @@ export async function seedDatabase(
     id: AVAILABILITY_ID,
     days: seed.availability.days,
     rules: seed.availability.rules,
-    slotTimes: seed.slotTimes,
-    bookedSlots: seed.bookedSlots,
-    minimumNoticeHours: seed.minimumNoticeHours,
   });
 
   await db.insert(schema.timeOff).values(
     seed.availability.timeOff.map((entry, i) => ({
       id: `timeoff-${i}`,
       dates: entry.dates,
+      ...parseTimeOffDates(entry.dates, new Date()),
       reason: entry.reason,
       sort: i,
     })),

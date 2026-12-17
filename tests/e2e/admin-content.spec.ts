@@ -1,4 +1,7 @@
 import { expect, test } from "@playwright/test";
+import { coachState } from "./support/env";
+
+test.use({ storageState: coachState });
 
 test("editing the headline updates the preview and survives a tab switch", async ({
   page,
@@ -26,5 +29,5 @@ test("editing the headline updates the preview and survives a tab switch", async
   await expect(headline).toHaveValue("Lift heavy.\nRest well.");
 
   await page.getByRole("button", { name: "Publish changes" }).click();
-  await expect(page.getByText("Live", { exact: true })).toBeVisible();
+  await expect(page.getByText("Published", { exact: true })).toBeVisible();
 });

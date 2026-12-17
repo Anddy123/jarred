@@ -50,13 +50,12 @@ test("availability maps days/rules/timeOff, with timeOff coming from its own row
     id: "default",
     days: seed.availability.days,
     rules: seed.availability.rules,
-    slotTimes: seed.slotTimes,
-    bookedSlots: seed.bookedSlots,
-    minimumNoticeHours: seed.minimumNoticeHours,
   };
   const timeOffRows = seed.availability.timeOff.map((entry, i) => ({
     id: `t${i}`,
     dates: entry.dates,
+    startsOn: null,
+    endsOn: null,
     reason: entry.reason,
     sort: i,
   }));
@@ -65,6 +64,13 @@ test("availability maps days/rules/timeOff, with timeOff coming from its own row
 
 test("a time_off row maps to a {dates, reason} entry", () => {
   const entry = seed.availability.timeOff[0];
-  const row = { id: "t0", dates: entry.dates, reason: entry.reason, sort: 0 };
+  const row = {
+    id: "t0",
+    dates: entry.dates,
+    startsOn: "2026-12-24",
+    endsOn: "2026-12-26",
+    reason: entry.reason,
+    sort: 0,
+  };
   expect(rowToTimeOffEntry(row)).toEqual(entry);
 });

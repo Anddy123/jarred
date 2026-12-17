@@ -10,7 +10,8 @@ import {
   getSiteContent,
   getTestimonials,
 } from "@/data/queries";
-import { buildBookingDays } from "@/data/schedule";
+import { readSchedule } from "@/data/booking/calendar";
+import { getDb } from "@/db";
 
 // These run against a freshly-seeded ephemeral DB (global-setup). They assert
 // the read seam returns exactly what the pages rendered from the seed before,
@@ -48,18 +49,25 @@ describe("data layer reads from the database", () => {
     expect(await getAvailability()).toEqual(seed.availability);
   });
 
-  test("getBookingDays uses the DB schedule config and matches the pure build", async () => {
-    const days = await getBookingDays();
-    expect(days).toHaveLength(7);
-    // Same slot labels the pure engine produces from the seed config.
-    const expected = buildBookingDays(new Date(), 7, {
-      slotTimes: seed.slotTimes,
-      bookedSlots: seed.bookedSlots,
-      minimumNoticeHours: seed.minimumNoticeHours,
+  test("getBookingDays covers the whole horizon for each session length", async () => {
+    const days = await getBookingDays([30, 60]);
+    expect(days[60]).toHaveLength(28);
+    expect(days[30]).toHaveLength(28);
+    // Saturday is 7:00–11:00, so an hour can start at 10:00 at the latest.
+    const last = (minutes: number) =>
+      days[minutes]
+        .find((day) => day.weekday === "Sat" && day.slots.length > 0)
+        ?.slots.at(-1)?.label;
+    expect(last(60)).toBe("10:00 AM");
+    expect(last(30)).toBe("10:30 AM");
+  });
+
+  test("the seed's yearless time off reaches the engine as real dates", async () => {
+    const { timeOff } = await readSchedule(getDb(), new Date());
+    expect(timeOff[0]).toEqual({
+      startsOn: expect.stringMatching(/^\d{4}-12-24$/),
+      endsOn: expect.stringMatching(/^\d{4}-12-26$/),
     });
-    expect(days.map((d) => d.slots.map((s) => s.label))).toEqual(
-      expected.map((d) => d.slots.map((s) => s.label)),
-    );
   });
 
   test("getContentSections derives admin field groups from DB content", async () => {
