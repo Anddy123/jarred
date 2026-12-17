@@ -9,6 +9,7 @@ import { expireDeadHolds, lockCalendar, slotIsOpen } from "./calendar";
 import { checkoutHandlerFor } from "./handlers";
 import { releaseHold } from "./holds";
 import { sendBookingPaid } from "./notify";
+import { serviceAsSold } from "./sold-terms";
 
 // Applies Stripe events. Each event runs in one transaction and returns the work
 // to do once it has committed (emails, portal access), which can fail without
@@ -91,7 +92,7 @@ async function applyPaidCheckout(
     return [];
   }
   const { booking } = row;
-  const service = rowToService(row.service);
+  const service = serviceAsSold(rowToService(row.service), session.metadata);
   const handler = checkoutHandlerFor(service.type);
   if (!handler) throw new Error(`No checkout handler for ${service.type}`);
 

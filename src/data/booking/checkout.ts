@@ -4,9 +4,12 @@ import { getDb, schema } from "@/db";
 import { rowToService } from "@/db/mappers";
 import { siteUrl } from "@/lib/site-url";
 import { getStripe } from "@/lib/stripe";
+import { isBeforeExpiry } from "./balance-rules";
 import { checkoutHandlerFor, type CheckoutMetadata } from "./handlers";
 import { CHECKOUT_MINUTES, createHold, releaseHold } from "./holds";
 import type { BookingInput } from "./input";
+import { expiryOf } from "./purchases";
+import { soldTerms } from "./sold-terms";
 
 export type StartCheckoutResult =
   | { ok: true; url: string; bookingId: string }
@@ -66,6 +69,14 @@ export async function startCheckout(
     return refused(`${service.name} can't be booked online yet.`);
   }
 
+  // Paying comes later than this, so a time that passes now is safe then too.
+  if (!isBeforeExpiry(expiryOf(service, now), new Date(input.startsAt))) {
+    return refused(
+      `${service.name} has to be used within ${service.expiryDays} days. Pick an earlier time.`,
+      true,
+    );
+  }
+
   if (ownHoldId) await releaseOwnHold(ownHoldId, now);
 
   const hold = await createHold(input, service, now);
@@ -81,6 +92,7 @@ export async function startCheckout(
   const metadata: CheckoutMetadata = {
     booking_id: bookingId,
     service_id: service.id,
+    ...soldTerms(service),
   };
   try {
     const session = await getStripe().checkout.sessions.create(

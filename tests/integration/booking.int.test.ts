@@ -187,17 +187,14 @@ describe("starting a checkout", () => {
     expect(result).toMatchObject({ ok: false, slotTaken: true });
   });
 
-  test.each(["pack-8", "semi-private", "online"])(
-    "won't sell %s yet, and holds nothing",
-    async (serviceId) => {
-      const result = await startCheckout(await input({ serviceId }));
-      expect(result).toMatchObject({
-        ok: false,
-        error: expect.stringContaining("can't be booked online yet"),
-      });
-      expect(await getDb().select().from(bookings)).toEqual([]);
-    },
-  );
+  test("won't sell subscriptions yet, and holds nothing", async () => {
+    const result = await startCheckout(await input({ serviceId: "online" }));
+    expect(result).toMatchObject({
+      ok: false,
+      error: expect.stringContaining("can't be booked online yet"),
+    });
+    expect(await getDb().select().from(bookings)).toEqual([]);
+  });
 
   test("one email can't hold more than two slots", async () => {
     const email = guest();

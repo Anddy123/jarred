@@ -263,7 +263,6 @@ export const portal: Omit<PortalToday, "nextSession"> & {
     ],
   },
   nextSession: { weekday: 4, detail: "5:30 AM · In-person" },
-  pack: { left: 5, total: 8 },
 };
 
 const split = [
