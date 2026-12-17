@@ -1,4 +1,7 @@
 import { expect, test } from "@playwright/test";
+import { coachState } from "./support/env";
+
+test.use({ storageState: coachState });
 
 test.beforeEach(async ({ page }) => {
   await page.goto("/admin/pricing");
