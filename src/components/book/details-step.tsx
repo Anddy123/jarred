@@ -1,6 +1,6 @@
-import { Checkbox, CheckboxIndicator } from "@ui-sdk/react/checkbox";
 import { Field, FieldError, FieldLabel } from "@ui-sdk/react/field";
 import { Card } from "@/components/ui/card";
+import { Checkbox } from "@/components/ui/checkbox";
 import { SelectField, TextField } from "@/components/ui/field";
 import { MonoLabel } from "@/components/ui/mono-label";
 import { CONTACT_LIMITS, GOALS } from "@/data/booking/input";
@@ -132,21 +132,7 @@ export function DetailsStep({
               onCheckedChange={(checked) =>
                 onChange({ agreed: checked === true })
               }
-              className="relative flex size-[20px] flex-none items-center justify-center rounded-[2px] border border-line-strong bg-bg after:absolute after:-inset-[13px] data-checked:border-accent data-checked:bg-accent"
-            >
-              <CheckboxIndicator aria-hidden="true">
-                <svg
-                  width="14"
-                  height="14"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="#0d0d0b"
-                  strokeWidth="4"
-                >
-                  <path d="M5 12l5 5L20 7" />
-                </svg>
-              </CheckboxIndicator>
-            </Checkbox>
+            />
             <FieldLabel className="text-[14px] leading-[1.5] text-text-2">
               I agree to the {cancellationHours}-hour cancellation policy and
               liability waiver.

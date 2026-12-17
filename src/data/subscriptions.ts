@@ -30,8 +30,18 @@ export async function getClientSubscription(
   clientId: string,
   now = new Date(),
 ): Promise<ClientSubscription | null> {
+  return (await getClientSubscriptions([clientId], now)).get(clientId) ?? null;
+}
+
+/** The same for a list of clients. Those who never subscribed have no entry. */
+export async function getClientSubscriptions(
+  clientIds: string[],
+  now: Date,
+): Promise<Map<string, ClientSubscription>> {
+  if (clientIds.length === 0) return new Map();
   const rows = await getDb()
     .select({
+      clientId: subscriptions.clientId,
       status: subscriptions.status,
       stripeCustomerId: subscriptions.stripeCustomerId,
       currentPeriodEnd: subscriptions.currentPeriodEnd,
@@ -39,13 +49,26 @@ export async function getClientSubscription(
       cancelAtPeriodEnd: subscriptions.cancelAtPeriodEnd,
     })
     .from(subscriptions)
-    .where(eq(subscriptions.clientId, clientId))
+    .where(inArray(subscriptions.clientId, clientIds))
     .orderBy(desc(subscriptions.createdAt));
-  const row =
-    rows.find((candidate) => hasProgrammingAccess(candidate, now)) ??
-    rows.find((candidate) => isLive(candidate.status)) ??
-    rows[0];
-  return row ? { ...row, live: isLive(row.status) } : null;
+  const found = new Map<string, ClientSubscription>();
+  for (const id of clientIds) {
+    const own = rows.filter((row) => row.clientId === id);
+    const row =
+      own.find((candidate) => hasProgrammingAccess(candidate, now)) ??
+      own.find((candidate) => isLive(candidate.status)) ??
+      own[0];
+    if (!row) continue;
+    found.set(id, {
+      status: row.status,
+      live: isLive(row.status),
+      stripeCustomerId: row.stripeCustomerId,
+      currentPeriodEnd: row.currentPeriodEnd,
+      paidThrough: row.paidThrough,
+      cancelAtPeriodEnd: row.cancelAtPeriodEnd,
+    });
+  }
+  return found;
 }
 
 /** Ids of every subscription Stripe is still billing to this email's client. */

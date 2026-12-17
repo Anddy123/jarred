@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { cn } from "@/lib/utils";
 
 export const cellClass =
   "border-b border-line px-[12px] py-[14px] text-left group-last/row:border-b-0";
@@ -11,17 +12,23 @@ interface Column {
 export function DataTable({
   label,
   columns,
+  className,
   children,
 }: {
   label: string;
   columns: Column[];
+  /** For the table, e.g. a wider min-w-* before it scrolls. */
+  className?: string;
   children: ReactNode;
 }) {
   return (
     <div className="overflow-x-auto border border-line">
       <table
         aria-label={label}
-        className="w-full min-w-[600px] border-separate border-spacing-0 text-[14px]"
+        className={cn(
+          "w-full min-w-[600px] border-separate border-spacing-0 text-[14px]",
+          className,
+        )}
       >
         <thead>
           <tr>

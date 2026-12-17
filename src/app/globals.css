@@ -323,6 +323,24 @@
     transform: translateY(-4px);
   }
 
+  .dialog-popup,
+  .dialog-backdrop {
+    transition:
+      opacity 200ms var(--ease-brand),
+      transform 200ms var(--ease-brand);
+  }
+
+  .dialog-popup[data-starting-style],
+  .dialog-popup[data-ending-style] {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+
+  .dialog-backdrop[data-starting-style],
+  .dialog-backdrop[data-ending-style] {
+    opacity: 0;
+  }
+
   @supports (animation-timeline: view()) {
     .scroll-rise {
       animation: up linear both;
@@ -375,7 +393,9 @@
     .press:not(:disabled, [aria-disabled="true"]):active,
     .press:hover .arrow,
     .select-popup[data-starting-style],
-    .select-popup[data-ending-style] {
+    .select-popup[data-ending-style],
+    .dialog-popup[data-starting-style],
+    .dialog-popup[data-ending-style] {
       transform: none;
     }
 
