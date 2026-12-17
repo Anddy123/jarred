@@ -4,6 +4,7 @@ import type { Tx } from "@/db";
 import type { Service, ServiceType } from "../types";
 import { packCheckout } from "./pack";
 import { singleCheckout } from "./single";
+import { subscriptionCheckout } from "./subscription";
 import type { SoldTerms } from "./sold-terms";
 
 // How each service type is sold. To sell a new type, write its CheckoutHandler
@@ -39,6 +40,7 @@ export interface CheckoutHandler {
 
 const handlers: Partial<Record<ServiceType, CheckoutHandler>> = {
   single: singleCheckout,
+  sub: subscriptionCheckout,
   pack: packCheckout,
   group: packCheckout,
 };

@@ -258,6 +258,49 @@ export const bookings = pgTable(
   ],
 ).enableRLS();
 
+// subscriptions -------------------------------------------------------------
+// Online coaching, one row per Stripe subscription, mirrored from its webhooks.
+// Stripe doesn't deliver in order, so the row may exist before its client does,
+// and `last_event_at` stops an older event overwriting a newer one. Access is
+// decided by hasProgrammingAccess() in src/data/subscription-access.ts.
+// RLS: a client may read its own rows; only the server connection writes.
+export const subscriptions = pgTable(
+  "subscriptions",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    /** Null until checkout.session.completed says whose it is. */
+    clientId: uuid("client_id").references(() => clients.id),
+    serviceId: text("service_id")
+      .notNull()
+      .references(() => services.id),
+    stripeSubscriptionId: text("stripe_subscription_id").notNull().unique(),
+    stripeCustomerId: text("stripe_customer_id").notNull(),
+    stripeCheckoutSessionId: text("stripe_checkout_session_id").unique(),
+    /** As Stripe sends it. Not checked, so a new status can't block events. */
+    status: text("status").notNull(),
+    currentPeriodEnd: timestamp("current_period_end", { withTimezone: true }),
+    /**
+     * The end of the last period paid for. Stripe opens the next period before
+     * it collects, so this trails current_period_end while a payment is overdue.
+     */
+    paidThrough: timestamp("paid_through", { withTimezone: true }),
+    cancelAtPeriodEnd: boolean("cancel_at_period_end").notNull().default(false),
+    /** When Stripe created the newest event applied. Null before the first. */
+    lastEventAt: timestamp("last_event_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => [
+    index("subscriptions_client_id_idx").on(table.clientId),
+    pgPolicy("subscriptions_select_own", {
+      for: "select",
+      to: authenticatedRole,
+      using: sql`${table.clientId} in (select id from clients where user_id = (select auth.uid()))`,
+    }),
+  ],
+).enableRLS();
+
 // stripe_events -------------------------------------------------------------
 // Webhook events already applied, so a redelivery does nothing.
 export const stripeEvents = pgTable(

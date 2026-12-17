@@ -81,11 +81,19 @@ export async function startCheckout(
 
   const hold = await createHold(input, service, now);
   if (!hold.ok) {
-    return hold.reason === "slot-taken"
-      ? refused("That time was just taken. Pick another one.", true)
-      : refused(
+    switch (hold.reason) {
+      case "slot-taken":
+        return refused("That time was just taken. Pick another one.", true);
+      case "too-many-holds":
+        return refused(
           "You already have bookings waiting for payment. Finish one of them, or try again in half an hour.",
         );
+      case "cannot-subscribe":
+        // Whoever typed the email hasn't proved it's theirs, so don't say why.
+        return refused(
+          `We can't start ${service.name} with this email right now. If you have a client login, sign in to your portal, or contact your coach.`,
+        );
+    }
   }
 
   const { bookingId } = hold;
