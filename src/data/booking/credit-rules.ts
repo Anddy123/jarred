@@ -97,3 +97,36 @@ export function creditDays(
     .map((purchase) => purchase.expiresAt?.getTime() ?? Infinity);
   return { days, lastStart: tooLate ? new Date(Math.max(...expiries)) : null };
 }
+
+/**
+ * The times a booked session can move to: a time at or after its pack's expiry
+ * is shown as taken. Null `expiresAt` never expires.
+ */
+export function beforeExpiry<Day extends BookingDay>(
+  days: Day[],
+  expiresAt: Date | null,
+): Day[] {
+  if (!expiresAt) return days;
+  return days.map((day) => ({
+    ...day,
+    slots: day.slots.map((slot) =>
+      isBeforeExpiry(expiresAt, new Date(slot.startsAt))
+        ? slot
+        : { ...slot, taken: true },
+    ),
+  }));
+}
+
+/** Shows one time as taken: where a session already is, when moving it. */
+export function markTaken<Day extends BookingDay>(
+  days: Day[],
+  startsAt: string,
+): Day[] {
+  const at = Date.parse(startsAt);
+  return days.map((day) => ({
+    ...day,
+    slots: day.slots.map((slot) =>
+      Date.parse(slot.startsAt) === at ? { ...slot, taken: true } : slot,
+    ),
+  }));
+}

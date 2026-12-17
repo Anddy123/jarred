@@ -5,6 +5,11 @@ import { after } from "next/server";
 import { z } from "zod";
 import { cancelBooking, type CancelResult } from "@/data/booking/cancel";
 import { sendBookingCancelled } from "@/data/booking/notify-cancelled";
+import { sendBookingRescheduled } from "@/data/booking/notify-rescheduled";
+import {
+  rescheduleBooking,
+  type RescheduleResult,
+} from "@/data/booking/reschedule";
 import { CACHE_TAGS } from "@/data/cache-tags";
 import { getDb } from "@/db";
 import { requireOwner } from "@/lib/auth/owner";
@@ -68,4 +73,61 @@ export async function cancelSession(
     });
   }
   return { ok: true, alreadyCancelled: result.alreadyCancelled };
+}
+
+const moveSchema = z.strictObject({
+  bookingId: z.uuid(),
+  startsAt: z.iso.datetime(),
+});
+
+const moveRefusals = {
+  "not-found": "This session is no longer on the calendar.",
+  started: "This session has already started, so it can't be moved.",
+  // The coach isn't held to these two; listed so every reason has words.
+  "too-late": "This session can't be moved any more.",
+  "expires-first": "The client's sessions expire before that time.",
+  "slot-taken": "That time was just taken. Pick another one.",
+} as const;
+
+export type MoveSessionResult = { ok: true } | { ok: false; error: string };
+
+/** The coach may move any upcoming session to an open time, whatever the window. */
+export async function moveSession(input: unknown): Promise<MoveSessionResult> {
+  try {
+    await requireOwner();
+  } catch {
+    return { ok: false, error: "You must be signed in as the coach." };
+  }
+
+  const parsed = moveSchema.safeParse(input);
+  if (!parsed.success) {
+    return { ok: false, error: "Pick a time and try again." };
+  }
+  const { bookingId } = parsed.data;
+
+  let result: RescheduleResult;
+  try {
+    result = await rescheduleBooking({
+      bookingId,
+      startsAt: new Date(parsed.data.startsAt),
+    });
+  } catch (error) {
+    console.error("[admin] could not move", bookingId, error);
+    return { ok: false, error: "Could not move the session. Try again." };
+  }
+  if (!result.ok) return { ok: false, error: moveRefusals[result.reason] };
+
+  if (result.moved) {
+    updateTag(CACHE_TAGS.availability);
+    revalidatePath("/admin/bookings");
+    const { from } = result;
+    after(async () => {
+      try {
+        await sendBookingRescheduled(bookingId, from, "coach");
+      } catch (error) {
+        console.error("[admin] reschedule emails failed", error);
+      }
+    });
+  }
+  return { ok: true };
 }

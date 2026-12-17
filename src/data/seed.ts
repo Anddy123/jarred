@@ -177,9 +177,8 @@ export const siteContent: SiteContent = {
   gymArea: "[Area]",
   instagram: "@[handle]",
   location: "Phoenix, AZ",
-  cancellationHours: 24,
   cancellationPolicy:
-    "Reschedule or cancel up to 24 hours before. Later cancellations use the session.",
+    "Reschedule or cancel up to {hours} hours before. Later cancellations use the session.",
   faqs: [
     {
       question: "Do I need to be in shape to start?",
@@ -193,7 +192,7 @@ export const siteContent: SiteContent = {
     {
       question: "What if I need to cancel?",
       answer:
-        "Reschedule or cancel from your portal up to 24 hours before. Later cancellations use the session.",
+        "Reschedule or cancel from your portal up to {hours} hours before. Later cancellations use the session.",
     },
     {
       question: "How does online coaching work?",

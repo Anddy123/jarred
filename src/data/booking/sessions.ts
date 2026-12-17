@@ -6,7 +6,7 @@ import { formatSessionTime } from "../schedule";
 // A client's own sessions. Every read takes the client, so a booking id from the
 // browser can't reach someone else's. Never cached.
 
-const { bookings, services } = schema;
+const { bookings, services, purchases } = schema;
 
 export interface ClientSession {
   id: string;
@@ -17,6 +17,10 @@ export interface ClientSession {
   /** "Thu, Dec 17" and "5:30 AM", in Phoenix. */
   dayLabel: string;
   timeLabel: string;
+  /** Booked with a purchase's credit; a kickoff call isn't. */
+  paid: boolean;
+  /** When the purchase it uses runs out, or null if never (or no purchase). */
+  expiresAt: string | null;
 }
 
 async function confirmedSessions(
@@ -30,9 +34,12 @@ async function confirmedSessions(
       endsAt: bookings.endsAt,
       serviceName: services.name,
       booking: services.booking,
+      purchaseId: bookings.purchaseId,
+      expiresAt: purchases.expiresAt,
     })
     .from(bookings)
     .innerJoin(services, eq(bookings.serviceId, services.id))
+    .leftJoin(purchases, eq(bookings.purchaseId, purchases.id))
     .where(
       and(
         eq(bookings.clientId, clientId),
@@ -51,6 +58,8 @@ async function confirmedSessions(
       minutes: (row.endsAt.getTime() - row.startsAt.getTime()) / 60_000,
       dayLabel: day,
       timeLabel: time,
+      paid: row.purchaseId !== null,
+      expiresAt: row.expiresAt?.toISOString() ?? null,
     };
   });
 }

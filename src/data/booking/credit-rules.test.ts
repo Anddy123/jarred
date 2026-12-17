@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vitest";
 import type { BookingDay } from "../types";
 import type { PurchaseBalance } from "./balance-rules";
-import { creditDays, whyNoCredit } from "./credit-rules";
+import { beforeExpiry, creditDays, whyNoCredit } from "./credit-rules";
 
 const at = (iso: string) => new Date(iso);
 const now = at("2027-01-10T12:00:00Z");
@@ -106,6 +106,26 @@ describe("the times a client's sessions can be booked at", () => {
     ).toEqual([
       [nine, "Check-in · 30 min"],
       [ten, "8-session pack · 60 min"],
+    ]);
+  });
+});
+
+describe("times a booked session can move to", () => {
+  const nine = "2027-01-20T16:00:00.000Z";
+  const ten = "2027-01-20T17:00:00.000Z";
+  const taken = (days: BookingDay[]) => days[0].slots.map((slot) => slot.taken);
+
+  test("a time at the pack's expiry or later is taken", () => {
+    expect(taken(beforeExpiry([day([nine], [ten])], at(ten)))).toEqual([
+      false,
+      true,
+    ]);
+  });
+
+  test("a pack that never expires leaves every time as it was", () => {
+    expect(taken(beforeExpiry([day([nine], [ten, true])], null))).toEqual([
+      false,
+      true,
     ]);
   });
 });

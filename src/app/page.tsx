@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { connection } from "next/server";
+import { Suspense, type ReactNode } from "react";
 import { CoachSection } from "@/components/home/coach-section";
 import { FaqSection } from "@/components/home/faq-section";
 import { FinalCta } from "@/components/home/final-cta";
@@ -18,6 +20,8 @@ import {
   getSiteContent,
   getTestimonials,
 } from "@/data/queries";
+import { fillCancellationHours } from "@/data/policy-copy";
+import type { Service } from "@/data/types";
 
 export async function generateMetadata(): Promise<Metadata> {
   const { brand, hero } = await getSiteContent();
@@ -27,15 +31,27 @@ export async function generateMetadata(): Promise<Metadata> {
   };
 }
 
+// What the coach sells is read per request (from the "use cache" entry, which
+// knows when it was read), not baked into the cached page. A page render that
+// starts before a save and finishes after it is stored as fresh by Next's route
+// cache, which stamps the entry when it is written; that kept showing a service
+// list from before the save until the route revalidated.
+async function LiveServices({
+  children,
+}: {
+  children: (services: Service[]) => ReactNode;
+}) {
+  await connection();
+  return children(await getLiveServices());
+}
+
 export default async function Home() {
-  const [site, services, testimonials, nextSlot, cancellationHours] =
-    await Promise.all([
-      getSiteContent(),
-      getLiveServices(),
-      getTestimonials(),
-      getNextOpenSlot(),
-      getCancellationHours(),
-    ]);
+  const [site, testimonials, nextSlot, cancellationHours] = await Promise.all([
+    getSiteContent(),
+    getTestimonials(),
+    getNextOpenSlot(),
+    getCancellationHours(),
+  ]);
 
   return (
     <>
@@ -43,16 +59,33 @@ export default async function Home() {
       <main>
         <Hero hero={site.hero} stats={site.stats} nextSlot={nextSlot} />
         <Marquee />
-        <TrainingOptions services={services} gymName={site.gymName} />
+        <Suspense fallback={<div className="min-h-[900px]" />}>
+          <LiveServices>
+            {(services) => (
+              <TrainingOptions services={services} gymName={site.gymName} />
+            )}
+          </LiveServices>
+        </Suspense>
         <HowItWorks />
         <PortalPreview />
         <ResultsSection testimonials={testimonials} />
         <CoachSection coach={site.coach} location={site.location} />
-        <PricingSection
-          services={services}
-          cancellationHours={cancellationHours}
+        <Suspense fallback={<div className="min-h-[700px]" />}>
+          <LiveServices>
+            {(services) => (
+              <PricingSection
+                services={services}
+                cancellationHours={cancellationHours}
+              />
+            )}
+          </LiveServices>
+        </Suspense>
+        <FaqSection
+          faqs={site.faqs.map((faq) => ({
+            ...faq,
+            answer: fillCancellationHours(faq.answer, cancellationHours),
+          }))}
         />
-        <FaqSection faqs={site.faqs} />
         <FinalCta />
       </main>
       <SiteFooter brand={site.brand} location={site.location} />

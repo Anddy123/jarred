@@ -10,6 +10,8 @@ export interface BookingCancelledProps {
   /** The last day to use a returned session. Null if it never expires. */
   useBefore: string | null;
   portalUrl: string;
+  /** Who cancelled it. Leave out for the coach. */
+  by?: "coach" | "client";
 }
 
 export function BookingCancelled({
@@ -20,6 +22,7 @@ export function BookingCancelled({
   credit,
   useBefore,
   portalUrl,
+  by = "coach",
 }: BookingCancelledProps) {
   return (
     <EmailLayout
@@ -28,7 +31,9 @@ export function BookingCancelled({
       heading="Session cancelled."
     >
       <EmailText>
-        {`Hi ${clientName}, your coach has cancelled this session.`}
+        {by === "client"
+          ? `Hi ${clientName}, you cancelled this session.`
+          : `Hi ${clientName}, your coach has cancelled this session.`}
       </EmailText>
       <EmailRows
         rows={[
@@ -43,7 +48,11 @@ export function BookingCancelled({
         </EmailText>
       )}
       {credit === "used" && (
-        <EmailText>This session still counts as used.</EmailText>
+        <EmailText>
+          {by === "client"
+            ? "It was cancelled inside the late-cancel window, so this session still counts as used."
+            : "This session still counts as used."}
+        </EmailText>
       )}
       <EmailText>Questions? Reply to this email to reach your coach.</EmailText>
       <EmailButton href={portalUrl}>Open your client portal</EmailButton>

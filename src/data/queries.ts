@@ -271,7 +271,7 @@ export async function getContentSections(): Promise<ContentSection[]> {
       fields: [
         {
           key: "cancellationPolicy",
-          label: "Cancellation policy",
+          label: "Cancellation policy ({hours} shows your late-cancel window)",
           value: site.cancellationPolicy,
           max: CONTENT_LIMITS.cancellationPolicy,
           rows: 3,
