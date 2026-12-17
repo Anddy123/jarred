@@ -51,6 +51,25 @@ test("what a guest typed is escaped in the coach's email", async () => {
   expect(html).toContain("&lt;script&gt;");
 });
 
+test("a session booked with credit shows no price and no empty goal", async () => {
+  const html = await render(
+    <CoachNewBooking
+      {...shared}
+      amountPaid={null}
+      slotKept
+      client={{
+        name: "Jordan",
+        email: "a@example.com",
+        phone: "6025550100",
+        goal: "",
+        notes: "",
+      }}
+    />,
+  );
+  expect(html).not.toContain("Paid");
+  expect(html).not.toContain("Goal");
+});
+
 test("the cancellation email says what happened to the session credit", async () => {
   const email = (credit: "returned" | "used" | "none") =>
     render(

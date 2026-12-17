@@ -104,12 +104,9 @@ export interface Exercise {
 export type WeekDayStatus = "done" | "today" | "session" | "plan" | "rest";
 
 export interface PortalToday {
-  clientName: string;
-  initials: string;
   week: string;
   weekDays: { day: string; status: WeekDayStatus }[];
   workout: { label: string; title: string; exercises: Exercise[] };
-  nextSession: { date: string; detail: string };
 }
 
 export interface DayHours {

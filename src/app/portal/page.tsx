@@ -4,15 +4,18 @@ import { InfoCard } from "@/components/portal/info-card";
 import { NoProgramming } from "@/components/portal/no-programming";
 import { PortalNav } from "@/components/portal/portal-nav";
 import { SubscriptionCard } from "@/components/portal/subscription-card";
+import { UpcomingSessions } from "@/components/portal/upcoming-sessions";
 import { WeekStrip } from "@/components/portal/week-strip";
 import { WorkoutCard } from "@/components/portal/workout-card";
 import { MonoLabel } from "@/components/ui/mono-label";
 import { requireClient } from "@/lib/auth/session";
 import { getClientBalance } from "@/data/booking/balance";
+import { listUpcomingSessions } from "@/data/booking/sessions";
 import { getClientByUserId } from "@/data/clients";
 import { getPortalToday } from "@/data/queries";
 import { hasProgrammingAccess } from "@/data/subscription-access";
 import { getClientSubscription } from "@/data/subscriptions";
+import { firstName, initials } from "@/lib/person-name";
 
 export const metadata: Metadata = {
   title: "Client portal — today",
@@ -32,12 +35,15 @@ export default async function PortalPage() {
     getPortalToday(),
     getClientByUserId(user.id),
   ]);
-  const [balance, subscription] = client
+  const [balance, upcoming, subscription] = client
     ? await Promise.all([
         getClientBalance(client.id, now),
+        listUpcomingSessions(client.id, now),
         getClientSubscription(client.id, now),
       ])
-    : [null, null];
+    : [null, [], null];
+  const [next] = upcoming;
+  const name = firstName(client?.name ?? null);
   const hasProgramming = hasProgrammingAccess(subscription, now);
 
   return (
@@ -49,7 +55,7 @@ export default async function PortalPage() {
               {hasProgramming ? today.week : "Client portal"}
             </MonoLabel>
             <div className="mt-[6px] text-[22px] font-bold">
-              Morning, {today.clientName}
+              Morning{name && `, ${name}`}
             </div>
           </div>
           <div className="flex items-center gap-[12px]">
@@ -58,7 +64,7 @@ export default async function PortalPage() {
               aria-hidden="true"
               className="flex size-[44px] items-center justify-center rounded-full border border-line bg-surface-2 font-bold text-accent"
             >
-              {today.initials}
+              {initials(client?.name ?? null, user.email ?? "")}
             </div>
           </div>
         </div>
@@ -73,12 +79,18 @@ export default async function PortalPage() {
         )}
 
         <div className="mt-[16px] grid grid-cols-2 gap-[12px]">
-          <InfoCard label="Next session" linkText="Reschedule">
+          <InfoCard
+            label="Next session"
+            linkText={next ? "Book another" : "Book a session"}
+            href="/portal/book"
+          >
             <div className="mt-[8px] text-[16px] font-bold">
-              {today.nextSession.date}
+              {next ? next.dayLabel : "Nothing booked"}
             </div>
             <div className="mt-[4px] text-[14px] text-muted">
-              {today.nextSession.detail}
+              {next
+                ? `${next.timeLabel} · ${next.where}`
+                : "Your next session shows up here."}
             </div>
           </InfoCard>
           {balance?.remaining ? (
@@ -104,9 +116,10 @@ export default async function PortalPage() {
             </InfoCard>
           )}
         </div>
+        {next && <UpcomingSessions sessions={upcoming} />}
         {subscription?.live && <SubscriptionCard subscription={subscription} />}
       </main>
-      <PortalNav />
+      <PortalNav current="Today" />
     </div>
   );
 }

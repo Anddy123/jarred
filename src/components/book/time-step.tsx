@@ -12,6 +12,7 @@ const option =
 const DAYS_PER_PAGE = 7;
 
 export function TimeStep({
+  animated = true,
   days,
   day,
   startsAt,
@@ -19,6 +20,8 @@ export function TimeStep({
   onSelectDay,
   onSelectTime,
 }: {
+  /** False when this is the first thing on the page. */
+  animated?: boolean;
   days: BookingDay[];
   day: BookingDay;
   startsAt: string | null;
@@ -28,7 +31,7 @@ export function TimeStep({
   onSelectTime: (startsAt: string) => void;
 }) {
   if (!days.some((item) => item.slots.some((slot) => !slot.taken))) {
-    return <FullyBooked instagram={instagram} />;
+    return <FullyBooked animated={animated} instagram={instagram} />;
   }
 
   // The week on screen is the one holding the selected day.
@@ -44,7 +47,7 @@ export function TimeStep({
   return (
     <>
       <StepHeading
-        animated
+        animated={animated}
         title="Pick a time"
         intro="All times Arizona time (MST). Early slots fill first in summer."
       />
@@ -79,7 +82,7 @@ export function TimeStep({
         className="grid grid-cols-7 gap-[8px]"
       >
         {week.map((item, index) => (
-          <StaggerItem key={item.id} animated index={index}>
+          <StaggerItem key={item.id} animated={animated} index={index}>
             <Toggle
               value={item.id}
               aria-label={item.label}
@@ -109,7 +112,7 @@ export function TimeStep({
         className="grid grid-cols-[repeat(auto-fill,minmax(120px,1fr))] gap-[8px]"
       >
         {day.slots.map((slot, index) => (
-          <StaggerItem key={slot.label} animated index={index}>
+          <StaggerItem key={slot.label} animated={animated} index={index}>
             <Toggle
               value={slot.startsAt}
               disabled={slot.taken}
@@ -127,11 +130,17 @@ export function TimeStep({
   );
 }
 
-function FullyBooked({ instagram }: { instagram: string }) {
+function FullyBooked({
+  animated,
+  instagram,
+}: {
+  animated: boolean;
+  instagram: string;
+}) {
   return (
     <>
       <StepHeading
-        animated
+        animated={animated}
         title="Fully booked"
         intro="Every time on the calendar is taken right now. New times open up every day, and cancellations show here right away."
       />

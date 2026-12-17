@@ -20,7 +20,7 @@ const items: { label: string; href: string; icon: ReactNode }[] = [
   },
   {
     label: "Book",
-    href: "/book",
+    href: "/portal/book",
     icon: (
       <>
         <rect x="3" y="5" width="18" height="16" rx="1" />
@@ -35,20 +35,20 @@ const items: { label: string; href: string; icon: ReactNode }[] = [
   },
 ];
 
-export function PortalNav() {
+export function PortalNav({ current }: { current: "Today" | "Book" }) {
   return (
     <nav
       aria-label="Portal"
       className="sticky bottom-0 grid grid-cols-4 border-t border-line bg-bg px-[8px] pt-[8px] pb-[max(20px,env(safe-area-inset-bottom))]"
     >
-      {items.map(({ label, href, icon }, index) => (
+      {items.map(({ label, href, icon }) => (
         <Link
           key={label}
           href={href}
-          aria-current={index === 0 ? "page" : undefined}
+          aria-current={label === current ? "page" : undefined}
           className={cn(
             "press flex flex-col items-center gap-[6px] py-[8px] [--press-scale:0.95] [--press-time:140ms]",
-            index === 0 ? "text-accent" : "text-muted",
+            label === current ? "text-accent" : "text-muted",
           )}
         >
           <svg
