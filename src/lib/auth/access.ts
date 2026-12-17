@@ -16,10 +16,10 @@ export function isOwnerEmail(
 export const PORTAL_PREFIX = "/portal";
 export const ADMIN_PREFIX = "/admin";
 export const LOGIN_PATH = "/login";
+export const CONFIRM_PATH = "/auth/confirm";
 
 export type AccessDecision =
-  | { allow: true }
-  | { allow: false; redirectTo: string };
+  { allow: true } | { allow: false; redirectTo: string };
 
 export interface AccessInput {
   path: string;
