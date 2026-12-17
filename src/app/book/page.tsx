@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import { BookingFlow } from "@/components/book/booking-flow";
+import { ServicesUnavailable } from "@/components/book/services-unavailable";
 import { checkoutHandlerFor } from "@/data/booking/handlers";
 import { findPendingHold } from "@/data/booking/holds";
 import {
@@ -25,6 +26,11 @@ export default async function BookPage() {
     getSiteContent(),
     getCancellationHours(),
   ]);
+  if (services.length === 0) {
+    return (
+      <ServicesUnavailable brand={site.brand} instagram={site.instagram} />
+    );
+  }
   const lengths = new Set(services.map((service) => service.minutes));
 
   return (

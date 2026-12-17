@@ -5,7 +5,6 @@ import * as seed from "../src/data/seed.ts";
 import { parseTimeOffDates } from "../src/data/time-off.ts";
 import {
   AVAILABILITY_ID,
-  toPromoCodeRow,
   toServiceRow,
   toSiteContentRow,
   toTestimonialRow,
@@ -13,9 +12,10 @@ import {
 import * as schema from "../src/db/schema.ts";
 
 // Loads the demo data from src/data/seed.ts into the database. Idempotent:
-// resets the six content tables. Services are updated in place because bookings
-// and purchases refer to them; clients, purchases and bookings are left alone. Run via `pnpm db:seed` against the
-// DATABASE_URL in the environment (local dev or an ephemeral test DB).
+// resets the six content tables. Services are updated in place, and others
+// archived, because bookings and purchases refer to them; clients, purchases and
+// bookings are left alone. Run via `pnpm db:seed` against the DATABASE_URL in the
+// environment (local dev or an ephemeral test DB).
 
 export async function seedDatabase(
   db: ReturnType<typeof drizzle<typeof schema>>,
@@ -25,12 +25,16 @@ export async function seedDatabase(
   await db.delete(schema.testimonials);
   await db.delete(schema.siteContent);
   await db.delete(schema.promoCodes);
-  await db.delete(schema.services).where(
-    notInArray(
-      schema.services.id,
-      seed.services.map((service) => service.id),
-    ),
-  );
+  // Bookings and purchases may refer to services the coach added.
+  await db
+    .update(schema.services)
+    .set({ live: false, archivedAt: new Date() })
+    .where(
+      notInArray(
+        schema.services.id,
+        seed.services.map((service) => service.id),
+      ),
+    );
 
   for (const [i, service] of seed.services.entries()) {
     const row = toServiceRow(service, i);
@@ -40,9 +44,15 @@ export async function seedDatabase(
       .onConflictDoUpdate({ target: schema.services.id, set: row });
   }
 
-  await db
-    .insert(schema.promoCodes)
-    .values(seed.promoCodes.map((promo, i) => toPromoCodeRow(promo, i)));
+  await db.insert(schema.promoCodes).values(
+    seed.promoCodes.map((promo, i) => ({
+      ...promo,
+      expiresAt: promo.expiresAt ? new Date(promo.expiresAt) : null,
+      status: "inactive" as const,
+      // Keeps them in the order above; the newest code is listed first.
+      createdAt: new Date(Date.UTC(2026, 0, seed.promoCodes.length - i)),
+    })),
+  );
 
   await db
     .insert(schema.siteContent)

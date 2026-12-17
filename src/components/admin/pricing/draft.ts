@@ -1,3 +1,4 @@
+import type { ServiceInput } from "@/data/service-input";
 import type { Service, ServiceType } from "@/data/types";
 import { formatPrice, perSessionCents } from "@/lib/format";
 
@@ -14,6 +15,8 @@ export interface Draft {
   description: string;
   live: boolean;
   sold30d: number;
+  /** Not in the database yet. */
+  isNew: boolean;
 }
 
 const typeLabels: Record<ServiceType, string> = {
@@ -36,6 +39,7 @@ export function toDraft(service: Service): Draft {
     description: service.description,
     live: service.live,
     sold30d: service.sold30d,
+    isNew: false,
   };
 }
 
@@ -52,7 +56,39 @@ export function newDraft(id: string): Draft {
     description: "",
     live: false,
     sold30d: 0,
+    isNew: true,
   };
+}
+
+const priceCentsOf = (draft: Draft) => Math.round(Number(draft.price) * 100);
+
+/** What the form sends. The server checks every value. */
+export function toInput(draft: Draft): ServiceInput {
+  const { id, name, type, badge, description, live } = draft;
+  return {
+    id,
+    create: draft.isNew,
+    name,
+    type,
+    priceCents: priceCentsOf(draft),
+    sessions: Number(draft.sessions),
+    minutes: Number(draft.minutes) as ServiceInput["minutes"],
+    expiryDays: Number(draft.expiryDays),
+    badge: badge as ServiceInput["badge"],
+    description,
+    live,
+  };
+}
+
+/** Each type allows only certain session counts, so switching type fixes it. */
+export function changeType(draft: Draft, type: ServiceType): Partial<Draft> {
+  if (type === "single") return { type, sessions: "1" };
+  if (type === "sub") return { type, sessions: "0" };
+  return { type, sessions: Number(draft.sessions) < 2 ? "8" : draft.sessions };
+}
+
+export function sameDraft(a: Draft, b: Draft): boolean {
+  return (Object.keys(a) as (keyof Draft)[]).every((key) => a[key] === b[key]);
 }
 
 /** Keeps whole, non-negative numbers. */
@@ -64,7 +100,7 @@ export function wholeNumber(input: string) {
 }
 
 export function describe(draft: Draft) {
-  const priceCents = Number(draft.price) * 100;
+  const priceCents = priceCentsOf(draft);
   const sessions = Number(draft.sessions);
   const expiryDays = Number(draft.expiryDays);
   const price = formatPrice(priceCents);

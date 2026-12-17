@@ -3,7 +3,6 @@
 // keep serving the old rows until cacheLife expires.
 export const CACHE_TAGS = {
   services: "services",
-  promoCodes: "promo-codes",
   content: "site-content",
   availability: "availability",
 } as const;

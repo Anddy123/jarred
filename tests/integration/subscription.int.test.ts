@@ -193,6 +193,26 @@ describe("starting a subscription", () => {
     expect(request.customer).toBeUndefined();
   });
 
+  test("a 100%-off code makes the first month free", async () => {
+    const coupon = stripe.promos.createCoupon({ percent_off: "100" });
+    stripe.promos.createCode({
+      code: "FREE-MONTH",
+      "promotion[type]": "coupon",
+      "promotion[coupon]": coupon.id,
+    });
+    const { sessionId, email } = await checkout();
+    stripe.applyPromotionCode(sessionId, "FREE-MONTH");
+    await announce("created", payOnStripe(sessionId));
+    await completeCheckout(sessionId);
+    expect(stripe.sessions.get(sessionId)?.payment_status).toBe(
+      "no_payment_required",
+    );
+    expect(await hasAccess(email)).toBe(true);
+    expect(sent[0].react.props).toMatchObject({
+      amountPaid: "$0 for the first month",
+    });
+  });
+
   test("a live subscriber is refused, and nothing is held", async () => {
     const { email } = await subscribe();
     const before = await getDb().$count(bookings);

@@ -1,8 +1,8 @@
 const dollars = new Intl.NumberFormat("en-US", {
   style: "currency",
   currency: "USD",
-  minimumFractionDigits: 0,
-  maximumFractionDigits: 2,
+  // "$95", but "$79.50" rather than "$79.5".
+  trailingZeroDisplay: "stripIfInteger",
 });
 
 export function formatPrice(cents: number) {
