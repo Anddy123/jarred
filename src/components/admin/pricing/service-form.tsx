@@ -4,9 +4,14 @@ import { Button } from "@/components/ui/button";
 import { SelectField, TextareaField, TextField } from "@/components/ui/field";
 import { MonoLabel } from "@/components/ui/mono-label";
 import type { ServiceType } from "@/data/types";
-import { type Draft, wholeNumber } from "./draft";
+import {
+  SERVICE_BADGES,
+  SERVICE_LIMITS,
+  SESSION_MINUTES,
+} from "@/data/service-input";
+import { ConfirmButton } from "./confirm-button";
+import { changeType, type Draft, wholeNumber } from "./draft";
 
-const DESCRIPTION_MAX = 120;
 const NO_BADGE = "none";
 
 const typeOptions: { value: ServiceType; label: string }[] = [
@@ -16,23 +21,22 @@ const typeOptions: { value: ServiceType; label: string }[] = [
   { value: "sub", label: "Monthly subscription" },
 ];
 
-const minuteOptions = ["30", "45", "60", "90"].map((value) => ({
-  value,
-  label: value,
+const minuteOptions = SESSION_MINUTES.map((minutes) => ({
+  value: String(minutes),
+  label: String(minutes),
 }));
 
 const badgeOptions = [
   { value: NO_BADGE, label: "None" },
-  ...["Most popular", "Best value", "Start here"].map((value) => ({
-    value,
-    label: value,
-  })),
+  ...SERVICE_BADGES.map((value) => ({ value, label: value })),
 ];
 
 interface ServiceFormProps {
   draft: Draft;
   saved: boolean;
-  canArchive: boolean;
+  /** Waiting for the server to save or archive. */
+  busy: boolean;
+  error: string | null;
   onChange: (patch: Partial<Draft>) => void;
   onArchive: () => void;
   onSave: () => void;
@@ -41,11 +45,21 @@ interface ServiceFormProps {
 export function ServiceForm({
   draft,
   saved,
-  canArchive,
+  busy,
+  error,
   onChange,
   onArchive,
   onSave,
 }: ServiceFormProps) {
+  const status = busy
+    ? "Saving…"
+    : !saved
+      ? "Unsaved changes"
+      : draft.live
+        ? "Saved · live on site"
+        : "Saved · hidden from site";
+  const fixedSessions = draft.type === "single" || draft.type === "sub";
+
   return (
     <section
       aria-label="Edit service"
@@ -56,7 +70,7 @@ export function ServiceForm({
           Edit: {draft.name}
         </h2>
         <MonoLabel size="sm" role="status" tone={saved ? "success" : "warning"}>
-          {saved ? "Saved · live on site" : "Unsaved changes"}
+          {status}
         </MonoLabel>
       </div>
 
@@ -65,6 +79,7 @@ export function ServiceForm({
           size="sm"
           label="Name"
           className="col-span-full"
+          maxLength={SERVICE_LIMITS.name}
           value={draft.name}
           onValueChange={(name) => onChange({ name })}
         />
@@ -74,7 +89,9 @@ export function ServiceForm({
           className="min-w-0"
           value={draft.type}
           options={typeOptions}
-          onValueChange={(type) => onChange({ type: type as ServiceType })}
+          onValueChange={(type) =>
+            onChange(changeType(draft, type as ServiceType))
+          }
         />
         <TextField
           size="sm"
@@ -89,7 +106,8 @@ export function ServiceForm({
           size="sm"
           label="Sessions included"
           type="number"
-          min={1}
+          min={fixedSessions ? undefined : 2}
+          disabled={fixedSessions}
           value={draft.sessions}
           onValueChange={(value) => onChange({ sessions: wholeNumber(value) })}
         />
@@ -123,25 +141,38 @@ export function ServiceForm({
         />
         <TextareaField
           size="sm"
-          label={`Short description · ${draft.description.length}/${DESCRIPTION_MAX}`}
+          label={`Short description · ${draft.description.length}/${SERVICE_LIMITS.description}`}
           className="col-span-full"
           rows={2}
-          maxLength={DESCRIPTION_MAX}
+          maxLength={SERVICE_LIMITS.description}
           value={draft.description}
           onValueChange={(description) => onChange({ description })}
         />
       </div>
 
+      <p
+        role="alert"
+        className="mt-[20px] text-[15px] text-warning empty:hidden"
+      >
+        {error}
+      </p>
+
       <div className="mt-[24px] flex flex-wrap justify-between gap-[12px] border-t border-line pt-[20px]">
-        <Button
-          variant="secondary"
+        <ConfirmButton
+          key={draft.id}
           className="px-[18px] text-muted"
-          disabled={!canArchive}
-          onClick={onArchive}
+          confirmLabel="Archive for good?"
+          disabled={busy}
+          onConfirm={onArchive}
         >
           Archive
-        </Button>
-        <Button className="px-[24px]" onClick={onSave}>
+        </ConfirmButton>
+        <Button
+          className="px-[24px]"
+          disabled={busy || saved}
+          aria-busy={busy}
+          onClick={onSave}
+        >
           Save &amp; publish
         </Button>
       </div>

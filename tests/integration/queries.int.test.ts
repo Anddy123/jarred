@@ -6,7 +6,6 @@ import {
   getBookingDays,
   getContentSections,
   getLiveServices,
-  getPromoCodes,
   getSiteContent,
   getTestimonials,
 } from "@/data/queries";
@@ -31,10 +30,6 @@ describe("data layer reads from the database", () => {
     expect(await getLiveServices()).toEqual(
       seed.services.filter((s) => s.live),
     );
-  });
-
-  test("getPromoCodes returns the seeded promo codes", async () => {
-    expect(await getPromoCodes()).toEqual(seed.promoCodes);
   });
 
   test("getSiteContent returns the whole SiteContent object", async () => {

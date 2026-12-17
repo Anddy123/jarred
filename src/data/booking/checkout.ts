@@ -107,6 +107,8 @@ export async function startCheckout(
       {
         ...handler.sessionParams(service, metadata),
         metadata,
+        // Codes come from /admin/pricing. Stripe checks them and counts uses.
+        allow_promotion_codes: true,
         client_reference_id: bookingId,
         customer_email: input.email,
         expires_at: Math.floor(now.getTime() / 1000) + CHECKOUT_MINUTES * 60,

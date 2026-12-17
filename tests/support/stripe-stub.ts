@@ -2,16 +2,18 @@ import { randomBytes } from "node:crypto";
 import { createServer, type IncomingMessage } from "node:http";
 import type { AddressInfo } from "node:net";
 import Stripe from "stripe";
+import { createPromoStub, type PromoStub } from "./stripe-stub-promos.ts";
 
 // A local stand-in for the parts of Stripe the app uses: Checkout sessions, a
-// hosted payment page, subscriptions, the Billing Portal, and webhooks signed
-// the way Stripe signs them. Point the
+// hosted payment page, promotion codes (stripe-stub-promos.ts), subscriptions,
+// the Billing Portal, and webhooks signed the way Stripe signs them. Point the
 // app at it with STRIPE_API_BASE_URL. Nothing here reaches the internet.
 
 type StubSession = Record<string, unknown> & {
   id: string;
   status: "open" | "complete" | "expired";
-  payment_status: "unpaid" | "paid";
+  payment_status: "unpaid" | "paid" | "no_payment_required";
+  amount_total: number;
   success_url: string;
   cancel_url: string;
 };
@@ -40,6 +42,14 @@ export interface StripeStub {
   sessions: Map<string, StubSession>;
   /** Parameters of each session as the app sent them, by session id. */
   requests: Map<string, Record<string, string>>;
+  promos: PromoStub;
+  /** What a customer typing a promotion code on the payment page does. */
+  applyPromotionCode(sessionId: string, code: string): StubSession;
+  /**
+   * Breaks the next request whose path matches: `lose` does the work but drops
+   * the connection before answering, every retry included; `refuse` answers 500.
+   */
+  breakNext(path: RegExp, how: "lose" | "refuse"): void;
   markPaid(sessionId: string): StubSession;
   /** Made when a subscription-mode session is paid, by subscription id. */
   subscriptions: Map<string, StubSubscription>;
@@ -88,6 +98,11 @@ export async function startStripeStub({
   const requests: StripeStub["requests"] = new Map();
   const subscriptions: StripeStub["subscriptions"] = new Map();
   const billingSessions: StripeStub["billingSessions"] = new Map();
+  const promos = createPromoStub();
+  /** The promotion code entered on each session. */
+  const entered = new Map<string, string>();
+  const faults: { path: RegExp; how: "lose" | "refuse"; key?: string }[] = [];
+  const answered = new Map<string, { status: number; body: unknown }>();
   let baseUrl = "";
 
   function createSession(form: Record<string, string>): StubSession {
@@ -122,18 +137,33 @@ export async function startStripeStub({
     return session;
   }
 
+  function applyPromotionCode(sessionId: string, code: string): StubSession {
+    const session = getSession(sessionId);
+    if (requests.get(sessionId)?.allow_promotion_codes !== "true") {
+      throw new Error("This session does not take promotion codes");
+    }
+    const { promo, total } = promos.discount(code, session.amount_total);
+    session.amount_total = total;
+    entered.set(sessionId, promo.id);
+    return session;
+  }
+
   function markPaid(sessionId: string): StubSession {
     const session = getSession(sessionId);
     if (session.status !== "open") throw new Error("Session is not open");
     session.status = "complete";
-    session.payment_status = "paid";
+    // With nothing to charge, Stripe makes no payment intent.
+    const free = session.amount_total === 0;
+    session.payment_status = free ? "no_payment_required" : "paid";
     if (session.mode === "subscription") {
       const subscription = createSubscription(requests.get(sessionId)!);
       session.subscription = subscription.id;
       session.customer = subscription.customer;
-    } else {
+    } else if (!free) {
       session.payment_intent = id("pi");
     }
+    const promoId = entered.get(sessionId);
+    if (promoId) promos.redeem(promoId);
     return session;
   }
 
@@ -195,11 +225,38 @@ export async function startStripeStub({
   }
 
   const server = createServer(async (request, response) => {
-    const { pathname } = new URL(request.url ?? "/", "http://stub");
+    const { pathname, searchParams } = new URL(
+      request.url ?? "/",
+      "http://stub",
+    );
+    const key = String(request.headers["idempotency-key"] ?? "");
+    const fault = faults.find(
+      (entry) => entry.path.test(pathname) && (!entry.key || entry.key === key),
+    );
     const json = (status: number, body: unknown) => {
+      if (key) answered.set(key, { status, body });
+      if (fault?.how === "lose") {
+        fault.key = key;
+        request.destroy();
+        return;
+      }
       response.writeHead(status, { "content-type": "application/json" });
       response.end(JSON.stringify(body));
     };
+    if (fault?.how === "refuse") {
+      response.writeHead(500, {
+        "content-type": "application/json",
+        "stripe-should-retry": "false",
+      });
+      response.end(JSON.stringify({ error: { message: "Broken on purpose" } }));
+      faults.splice(faults.indexOf(fault), 1);
+      return;
+    }
+    const replay = key && answered.get(key);
+    if (replay) {
+      json(replay.status, replay.body);
+      return;
+    }
     try {
       const [, root, ...rest] = pathname.split("/");
 
@@ -207,7 +264,11 @@ export async function startStripeStub({
         const session = getSession(rest[0]);
         response.writeHead(200, { "content-type": "text/html" });
         response.end(`<!doctype html><title>Stub Checkout</title>
-          <h1>Pay $${(session.amount_total as number) / 100}</h1>
+          <h1>Pay $${session.amount_total / 100}</h1>
+          <form method="post">
+            <label>Promotion code <input name="code"></label>
+            <button>Apply</button>
+          </form>
           <form method="post">
             <button>Pay</button>
             <button name="webhook" value="late">Pay, webhook late</button>
@@ -216,7 +277,19 @@ export async function startStripeStub({
         return;
       }
       if (root === "pay" && request.method === "POST") {
-        const { webhook: timing } = await readForm(request);
+        const { webhook: timing, code } = await readForm(request);
+        if (code !== undefined) {
+          try {
+            applyPromotionCode(rest[0], code);
+          } catch {
+            response.writeHead(200, { "content-type": "text/html" });
+            response.end("<!doctype html><p>This code is invalid.</p>");
+            return;
+          }
+          response.writeHead(303, { location: `/pay/${rest[0]}` });
+          response.end();
+          return;
+        }
         const session = markPaid(rest[0]);
         // Stripe announces the subscription before the Checkout session.
         const subscription = subscriptions.get(String(session.subscription));
@@ -284,6 +357,16 @@ export async function startStripeStub({
         json(200, createSession(await readForm(request)));
         return;
       }
+      const promoAnswer = await promos.handle(
+        request.method ?? "GET",
+        pathname,
+        searchParams,
+        () => readForm(request),
+      );
+      if (promoAnswer) {
+        json(200, promoAnswer);
+        return;
+      }
       const [, sessionId, action] =
         /^\/v1\/checkout\/sessions\/([^/]+)(?:\/(expire))?$/.exec(pathname) ??
         [];
@@ -299,7 +382,10 @@ export async function startStripeStub({
       json(404, { error: { message: `The stub has no ${pathname}` } });
     } catch (error) {
       json(400, {
-        error: { type: "invalid_request_error", message: String(error) },
+        error: {
+          type: "invalid_request_error",
+          message: error instanceof Error ? error.message : String(error),
+        },
       });
     }
   });
@@ -315,6 +401,9 @@ export async function startStripeStub({
     requests,
     subscriptions,
     billingSessions,
+    promos,
+    applyPromotionCode,
+    breakNext: (path, how) => void faults.push({ path, how }),
     markPaid,
     webhook,
     webhookFor,

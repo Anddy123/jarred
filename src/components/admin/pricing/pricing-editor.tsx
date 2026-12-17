@@ -1,13 +1,25 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useTransition } from "react";
+import {
+  archiveServiceAction,
+  saveServiceAction,
+} from "@/app/admin/pricing/actions";
 import { AdminHeader } from "@/components/admin/admin-shell";
 import { Button } from "@/components/ui/button";
+import { MonoLabel } from "@/components/ui/mono-label";
 import { Toggle } from "@/components/ui/toggle";
 import type { Service } from "@/data/types";
 import { cn } from "@/lib/utils";
 import { cellClass, DataTable } from "./data-table";
-import { describe, type Draft, newDraft, toDraft } from "./draft";
+import {
+  describe,
+  type Draft,
+  newDraft,
+  sameDraft,
+  toDraft,
+  toInput,
+} from "./draft";
 import { ServiceForm } from "./service-form";
 import { ServicePreview } from "./service-preview";
 
@@ -19,38 +31,83 @@ const columns = [
   { label: "On site", width: "14%" },
 ];
 
-// Edits live on screen only until the database exists.
+const OFFLINE = "Could not reach the server. Try again.";
+
 export function PricingEditor({ services }: { services: Service[] }) {
   const [drafts, setDrafts] = useState(() => services.map(toDraft));
+  // Each service as the server last confirmed it. New ones aren't in here.
+  const [confirmed, setConfirmed] = useState(
+    () => new Map(drafts.map((draft) => [draft.id, draft])),
+  );
   const [selectedId, setSelectedId] = useState(
     () =>
       (services.find((service) => service.type === "pack") ?? services[0])?.id,
   );
-  const [saved, setSaved] = useState(true);
-  const [added, setAdded] = useState(0);
+  const [error, setError] = useState<{ id: string; message: string }>();
+  const [busy, startTransition] = useTransition();
 
   const current = drafts.find((draft) => draft.id === selectedId) ?? drafts[0];
+
+  function isSaved(draft: Draft) {
+    const known = confirmed.get(draft.id);
+    return known !== undefined && sameDraft(known, draft);
+  }
 
   function update(id: string, patch: Partial<Draft>) {
     setDrafts((all) =>
       all.map((draft) => (draft.id === id ? { ...draft, ...patch } : draft)),
     );
+    setError(undefined);
   }
 
   function addService() {
-    const draft = newDraft(`new-${added + 1}`);
-    setAdded(added + 1);
+    const draft = newDraft(crypto.randomUUID());
     setDrafts([...drafts, draft]);
     setSelectedId(draft.id);
-    setSaved(false);
+    setError(undefined);
   }
 
-  function archive(id: string) {
-    const index = drafts.findIndex((draft) => draft.id === id);
-    const rest = drafts.filter((draft) => draft.id !== id);
-    setDrafts(rest);
-    setSelectedId(rest[Math.min(index, rest.length - 1)].id);
-    setSaved(false);
+  function save(sent: Draft) {
+    setError(undefined);
+    startTransition(async () => {
+      const result = await saveServiceAction(toInput(sent)).catch(() => ({
+        ok: false as const,
+        error: OFFLINE,
+      }));
+      if (!result.ok) {
+        setError({ id: sent.id, message: result.error });
+        return;
+      }
+      const stored = toDraft(result.service);
+      setConfirmed((all) => new Map(all).set(sent.id, stored));
+      // Keep anything typed while the save was on its way.
+      setDrafts((all) =>
+        all.map((draft) => {
+          if (draft.id !== sent.id) return draft;
+          return sameDraft(draft, sent) ? stored : { ...draft, isNew: false };
+        }),
+      );
+    });
+  }
+
+  function archive(draft: Draft) {
+    setError(undefined);
+    startTransition(async () => {
+      if (!draft.isNew) {
+        const result = await archiveServiceAction(draft.id).catch(() => ({
+          ok: false as const,
+          error: OFFLINE,
+        }));
+        if (!result.ok) {
+          setError({ id: draft.id, message: result.error });
+          return;
+        }
+      }
+      const index = drafts.findIndex(({ id }) => id === draft.id);
+      const rest = drafts.filter(({ id }) => id !== draft.id);
+      setDrafts((all) => all.filter(({ id }) => id !== draft.id));
+      setSelectedId(rest[Math.min(index, rest.length - 1)]?.id);
+    });
   }
 
   return (
@@ -84,6 +141,11 @@ export function PricingEditor({ services }: { services: Service[] }) {
                 >
                   {draft.name || "Untitled service"}
                 </button>
+                {!isSaved(draft) && (
+                  <MonoLabel size="sm" tone="warning" className="ml-[10px]">
+                    Unsaved
+                  </MonoLabel>
+                )}
               </td>
               <td className={cn(cellClass, "text-muted")}>{typeLabel}</td>
               <td className={cn(cellClass, "font-semibold")}>{rowPrice}</td>
@@ -92,7 +154,11 @@ export function PricingEditor({ services }: { services: Service[] }) {
                 <Toggle
                   aria-label={`${draft.name || "Untitled service"} on site`}
                   pressed={draft.live}
-                  onPressedChange={(live) => update(draft.id, { live })}
+                  onPressedChange={(live) => {
+                    // The form says whether it is saved, so bring it up.
+                    setSelectedId(draft.id);
+                    update(draft.id, { live });
+                  }}
                 />
               </td>
             </tr>
@@ -104,14 +170,12 @@ export function PricingEditor({ services }: { services: Service[] }) {
         <div className="mt-[28px] flex flex-wrap items-start gap-[24px]">
           <ServiceForm
             draft={current}
-            saved={saved}
-            canArchive={drafts.length > 1}
-            onChange={(patch) => {
-              update(current.id, patch);
-              setSaved(false);
-            }}
-            onArchive={() => archive(current.id)}
-            onSave={() => setSaved(true)}
+            saved={isSaved(current)}
+            busy={busy}
+            error={error?.id === current.id ? error.message : null}
+            onChange={(patch) => update(current.id, patch)}
+            onArchive={() => archive(current)}
+            onSave={() => save(current)}
           />
           <ServicePreview draft={current} />
         </div>
