@@ -15,6 +15,13 @@
       "when": 1797462421333,
       "tag": "0001_clients_auth",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797479372094,
+      "tag": "0002_content_photos_storage",
+      "breakpoints": true
     }
   ]
 }

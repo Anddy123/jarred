@@ -1,6 +1,6 @@
 import "server-only";
 import { asc } from "drizzle-orm";
-import { cacheLife } from "next/cache";
+import { cacheLife, cacheTag } from "next/cache";
 import { getDb, schema } from "@/db";
 import {
   rowToAvailability,
@@ -9,6 +9,7 @@ import {
   rowToSiteContent,
   rowToTestimonial,
 } from "@/db/mappers";
+import { CACHE_TAGS } from "./cache-tags";
 import { CONTENT_LIMITS } from "./content-input";
 import { buildBookingDays, nextWeekday } from "./schedule";
 import * as seed from "./seed";
@@ -30,6 +31,9 @@ import type {
 // service-role access locally, so RLS public-read rules don't hide data here.
 
 export async function getAllServices(): Promise<Service[]> {
+  "use cache";
+  cacheLife("hours");
+  cacheTag(CACHE_TAGS.services);
   const rows = await getDb()
     .select()
     .from(schema.services)
@@ -42,6 +46,9 @@ export async function getLiveServices(): Promise<Service[]> {
 }
 
 export async function getPromoCodes(): Promise<PromoCode[]> {
+  "use cache";
+  cacheLife("hours");
+  cacheTag(CACHE_TAGS.promoCodes);
   const rows = await getDb()
     .select()
     .from(schema.promoCodes)
@@ -50,6 +57,9 @@ export async function getPromoCodes(): Promise<PromoCode[]> {
 }
 
 export async function getSiteContent(): Promise<SiteContent> {
+  "use cache";
+  cacheLife("hours");
+  cacheTag(CACHE_TAGS.content);
   const [row] = await getDb().select().from(schema.siteContent).limit(1);
   if (!row) {
     throw new Error("site_content has not been seeded");
@@ -58,6 +68,9 @@ export async function getSiteContent(): Promise<SiteContent> {
 }
 
 export async function getTestimonials(): Promise<Testimonial[]> {
+  "use cache";
+  cacheLife("hours");
+  cacheTag(CACHE_TAGS.content);
   const rows = await getDb()
     .select()
     .from(schema.testimonials)
@@ -79,6 +92,9 @@ async function readAvailability() {
 }
 
 export async function getAvailability(): Promise<Availability> {
+  "use cache";
+  cacheLife("hours");
+  cacheTag(CACHE_TAGS.availability);
   const { row, timeOffRows } = await readAvailability();
   return rowToAvailability(row, timeOffRows);
 }
@@ -86,6 +102,7 @@ export async function getAvailability(): Promise<Availability> {
 export async function getBookingDays(): Promise<BookingDay[]> {
   "use cache";
   cacheLife("minutes");
+  cacheTag(CACHE_TAGS.availability);
   const { row } = await readAvailability();
   const config = {
     slotTimes: row.slotTimes,

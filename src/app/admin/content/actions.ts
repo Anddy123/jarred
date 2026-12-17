@@ -1,6 +1,7 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { revalidatePath, updateTag } from "next/cache";
+import { CACHE_TAGS } from "@/data/cache-tags";
 import {
   ContentValidationError,
   parseContentInput,
@@ -32,7 +33,8 @@ const ALLOWED_MIME = new Set([
 
 function revalidateContent() {
   // The public homepage and the admin editor both read site_content /
-  // testimonials (uncached), so refreshing their paths re-renders the edits.
+  // testimonials through tagged caches; expire those, then refresh the paths.
+  updateTag(CACHE_TAGS.content);
   revalidatePath("/");
   revalidatePath("/admin/content");
 }

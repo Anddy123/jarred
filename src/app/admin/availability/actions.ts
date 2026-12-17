@@ -1,8 +1,9 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { revalidatePath, updateTag } from "next/cache";
 import { persistAvailability } from "@/data/availability-write-db";
 import { availabilitySaveSchema } from "@/data/availability-write";
+import { CACHE_TAGS } from "@/data/cache-tags";
 import { requireOwner } from "@/lib/auth/owner";
 
 // Server action behind the "Save availability" button. It (1) gates the write
@@ -37,6 +38,7 @@ export async function saveAvailability(
 
   // These pages read availability; refresh them so saved hours/rules drive the
   // slots shown in /book, the homepage next-slot and the admin screen itself.
+  updateTag(CACHE_TAGS.availability);
   revalidatePath("/admin/availability");
   revalidatePath("/book");
   revalidatePath("/");
