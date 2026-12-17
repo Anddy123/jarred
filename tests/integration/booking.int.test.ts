@@ -187,7 +187,7 @@ describe("starting a checkout", () => {
     expect(result).toMatchObject({ ok: false, slotTaken: true });
   });
 
-  test.each(["pack-8", "semi-private", "online"])(
+  test.each(["pack-8", "semi-private"])(
     "won't sell %s yet, and holds nothing",
     async (serviceId) => {
       const result = await startCheckout(await input({ serviceId }));

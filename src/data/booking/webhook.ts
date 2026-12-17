@@ -9,6 +9,7 @@ import { expireDeadHolds, lockCalendar, slotIsOpen } from "./calendar";
 import { checkoutHandlerFor } from "./handlers";
 import { releaseHold } from "./holds";
 import { sendBookingPaid } from "./notify";
+import { syncSubscription } from "./subscription";
 
 // Applies Stripe events. Each event runs in one transaction and returns the work
 // to do once it has committed (emails, portal access), which can fail without
@@ -22,7 +23,7 @@ type EventHandler<T extends Stripe.Event.Type> = (
   now: Date,
 ) => Promise<AfterCommit[]>;
 
-// Add refund and subscription events here, each from its own file.
+// Add refund events here, from their own file.
 const eventHandlers: {
   [T in Stripe.Event.Type]?: EventHandler<T>;
 } = {
@@ -34,6 +35,9 @@ const eventHandlers: {
     applyAbandonedCheckout(tx, event.data.object, now),
   "checkout.session.expired": (tx, event, now) =>
     applyAbandonedCheckout(tx, event.data.object, now),
+  "customer.subscription.created": syncSubscription,
+  "customer.subscription.updated": syncSubscription,
+  "customer.subscription.deleted": syncSubscription,
 };
 
 /** Safe to call again with the same event, and with events in any order. */
@@ -68,7 +72,7 @@ async function applyPaidCheckout(
   // A delayed payment method reports "completed" before the money arrives.
   if (session.payment_status === "unpaid") return [];
 
-  const { bookings, services, purchases } = schema;
+  const { bookings, services, purchases, subscriptions } = schema;
   const bookingId = bookingIdOf(session);
   if (!bookingId) return [];
 
@@ -79,7 +83,11 @@ async function applyPaidCheckout(
     .select({ id: purchases.id })
     .from(purchases)
     .where(eq(purchases.stripeCheckoutSessionId, session.id));
-  if (sold) return [];
+  const [subscribed] = await tx
+    .select({ id: subscriptions.id })
+    .from(subscriptions)
+    .where(eq(subscriptions.stripeCheckoutSessionId, session.id));
+  if (sold || subscribed) return [];
 
   const [row] = await tx
     .select({ booking: bookings, service: services })
@@ -121,7 +129,14 @@ async function applyPaidCheckout(
     })
     .where(eq(bookings.id, bookingId));
 
-  return [() => sendBookingPaid({ bookingId, slotKept })];
+  return [
+    () =>
+      sendBookingPaid({
+        bookingId,
+        slotKept,
+        amountPaidCents: session.amount_total ?? 0,
+      }),
+  ];
 }
 
 /** Whether a paid booking can have its slot. */

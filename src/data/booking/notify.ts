@@ -36,9 +36,12 @@ async function signInUrlFor(
 export async function sendBookingPaid({
   bookingId,
   slotKept,
+  amountPaidCents,
 }: {
   bookingId: string;
   slotKept: boolean;
+  /** What Stripe charged, for a sale with no purchase row. */
+  amountPaidCents: number;
 }): Promise<void> {
   const db = getDb();
   const { bookings, services, purchases, siteContent } = schema;
@@ -61,11 +64,13 @@ export async function sendBookingPaid({
     signInUrlFor(booking.clientId, booking.contactEmail),
   ]);
   const { day, time } = formatSessionTime(booking.startsAt);
+  const paid = formatPrice(row.paidCents ?? amountPaidCents);
+  const subscription = service.type === "sub";
   const shared = {
     brand: site?.brand ?? "",
     serviceName: service.name,
     when: `${day} at ${time}`,
-    amountPaid: formatPrice(row.paidCents ?? 0),
+    amountPaid: subscription ? `${paid} for the first month` : paid,
     slotKept,
   };
 
@@ -78,6 +83,7 @@ export async function sendBookingPaid({
         : `Payment received: ${shared.serviceName}`,
       react: createElement(BookingReceipt, {
         ...shared,
+        subscription,
         clientName: booking.contactName,
         where: service.booking.where,
         cancellationHours: rules.lateCancelHours,

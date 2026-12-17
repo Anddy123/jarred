@@ -1,12 +1,17 @@
 import type { Metadata } from "next";
 import { SignOutButton } from "@/components/auth/sign-out-button";
 import { InfoCard } from "@/components/portal/info-card";
+import { NoProgramming } from "@/components/portal/no-programming";
 import { PortalNav } from "@/components/portal/portal-nav";
+import { SubscriptionCard } from "@/components/portal/subscription-card";
 import { WeekStrip } from "@/components/portal/week-strip";
 import { WorkoutCard } from "@/components/portal/workout-card";
 import { MonoLabel } from "@/components/ui/mono-label";
 import { requireClient } from "@/lib/auth/session";
+import { getClientByUserId } from "@/data/clients";
 import { getPortalToday } from "@/data/queries";
+import { hasProgrammingAccess } from "@/data/subscription-access";
+import { getClientSubscription } from "@/data/subscriptions";
 
 export const metadata: Metadata = {
   title: "Client portal — today",
@@ -20,8 +25,14 @@ export const instant = false;
 
 export default async function PortalPage() {
   // Authenticated clients only; signed-out visitors are redirected to /login.
-  await requireClient();
-  const today = await getPortalToday();
+  const user = await requireClient();
+  const now = new Date();
+  const client = await getClientByUserId(user.id);
+  const [today, subscription] = await Promise.all([
+    getPortalToday(),
+    client && getClientSubscription(client.id, now),
+  ]);
+  const hasProgramming = hasProgrammingAccess(subscription, now);
 
   return (
     <div className="mx-auto flex min-h-dvh max-w-[480px] flex-col">
@@ -29,7 +40,7 @@ export default async function PortalPage() {
         <div className="flex items-center justify-between">
           <div>
             <MonoLabel as="div" size="sm">
-              {today.week}
+              {hasProgramming ? today.week : "Client portal"}
             </MonoLabel>
             <div className="mt-[6px] text-[22px] font-bold">
               Morning, {today.clientName}
@@ -46,8 +57,14 @@ export default async function PortalPage() {
           </div>
         </div>
 
-        <WeekStrip days={today.weekDays} />
-        <WorkoutCard workout={today.workout} />
+        {hasProgramming ? (
+          <>
+            <WeekStrip days={today.weekDays} />
+            <WorkoutCard workout={today.workout} />
+          </>
+        ) : (
+          <NoProgramming subscription={subscription} />
+        )}
 
         <div className="mt-[16px] grid grid-cols-2 gap-[12px]">
           <InfoCard label="Next session" linkText="Reschedule">
@@ -70,6 +87,7 @@ export default async function PortalPage() {
             </div>
           </InfoCard>
         </div>
+        {subscription?.live && <SubscriptionCard subscription={subscription} />}
       </main>
       <PortalNav />
     </div>

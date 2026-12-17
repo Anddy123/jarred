@@ -4,7 +4,7 @@ import { z } from "zod";
 import { getDb, schema } from "@/db";
 import { formatSessionTime } from "../schedule";
 
-const { bookings, services, purchases } = schema;
+const { bookings, services, purchases, subscriptions } = schema;
 
 const sessionIdSchema = z
   .string()
@@ -35,12 +35,14 @@ export interface Confirmation {
 function statusOf(row: {
   status: "pending" | "confirmed" | "cancelled";
   purchaseId: string | null;
+  subscriptionId: string | null;
   holdExpiresAt: Date | null;
 }): ConfirmationStatus {
   if (row.status === "pending") return "processing";
   if (row.status === "confirmed") return "confirmed";
   // Confirming clears the hold, so a paid booking that still has one never was.
-  return row.purchaseId && row.holdExpiresAt ? "slot-lost" : "closed";
+  const paid = row.purchaseId ?? row.subscriptionId;
+  return paid && row.holdExpiresAt ? "slot-lost" : "closed";
 }
 
 /**
@@ -58,6 +60,7 @@ export async function getConfirmation(
       id: bookings.id,
       status: bookings.status,
       purchaseId: bookings.purchaseId,
+      subscriptionId: subscriptions.id,
       holdExpiresAt: bookings.holdExpiresAt,
       startsAt: bookings.startsAt,
       endsAt: bookings.endsAt,
@@ -69,6 +72,13 @@ export async function getConfirmation(
     .from(bookings)
     .innerJoin(services, eq(bookings.serviceId, services.id))
     .leftJoin(purchases, eq(bookings.purchaseId, purchases.id))
+    .leftJoin(
+      subscriptions,
+      eq(
+        subscriptions.stripeCheckoutSessionId,
+        bookings.stripeCheckoutSessionId,
+      ),
+    )
     .where(eq(bookings.stripeCheckoutSessionId, parsed.data));
   if (!row) return null;
 

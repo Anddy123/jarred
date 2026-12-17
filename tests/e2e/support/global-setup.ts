@@ -9,11 +9,24 @@ import {
   dbName,
 } from "./env";
 
+/** The shared client is a subscriber, so the portal shows their programming. */
+async function giveSubscription(userId: string) {
+  const sql = postgres(process.env.DATABASE_URL!, { max: 1 });
+  await sql`
+    insert into subscriptions (client_id, service_id, stripe_subscription_id,
+      stripe_customer_id, status, current_period_end, paid_through)
+    select id, 'online', 'sub_e2e', 'cus_e2e', 'active',
+      now() + interval '30 days', now() + interval '30 days'
+    from clients where user_id = ${userId}`;
+  await sql.end();
+}
+
 // Runs once the app is up (scripts/e2e-server.ts made the database). Returns the
 // teardown.
 export default async function globalSetup() {
   const coachId = await saveSignedInState(coachEmail, coachState);
-  await saveSignedInState(clientEmail, clientState);
+  const clientId = await saveSignedInState(clientEmail, clientState);
+  await giveSubscription(clientId);
 
   return async () => {
     // Auth users live in the shared local Supabase: remove every one this run

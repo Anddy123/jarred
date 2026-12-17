@@ -12,6 +12,8 @@ export interface BookingReceiptProps {
   slotKept: boolean;
   /** One-time sign-in link, or null if it couldn't be made. */
   signInUrl: string | null;
+  /** True when the booking is the kickoff call of a new subscription. */
+  subscription?: boolean;
   loginUrl: string;
 }
 
@@ -26,6 +28,7 @@ export function BookingReceipt({
   slotKept,
   signInUrl,
   loginUrl,
+  subscription = false,
 }: BookingReceiptProps) {
   return (
     <EmailLayout
@@ -37,8 +40,8 @@ export function BookingReceipt({
     >
       <EmailText>
         {slotKept
-          ? `Hi ${clientName}, your session is confirmed.`
-          : `Hi ${clientName}, your payment went through, but ${when} was no longer free. Your session is still yours: your coach will contact you to set a new time.`}
+          ? `Hi ${clientName}, your ${subscription ? "subscription has started and your kickoff call" : "session"} is confirmed.`
+          : `Hi ${clientName}, your payment went through, but ${when} was no longer free. Your ${subscription ? "kickoff call" : "session"} is still yours: your coach will contact you to set a new time.`}
       </EmailText>
       <EmailRows
         rows={[
@@ -60,6 +63,12 @@ export function BookingReceipt({
           ? `The button signs you in once. After that, or if it has expired, sign in at ${loginUrl} with this email address.`
           : "Sign in with this email address. There is no password."}
       </EmailText>
+      {subscription && (
+        <EmailText>
+          Your subscription renews every month until you cancel. You can cancel
+          or change your card from your client portal.
+        </EmailText>
+      )}
       {slotKept && (
         <EmailText>
           Free rescheduling up to {cancellationHours} hours before your session.

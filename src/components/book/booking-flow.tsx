@@ -59,7 +59,9 @@ export function BookingFlow({
     (item) => item.startsAt === startsAt && !item.taken,
   );
   const bookable = bookableIds.includes(service.id);
-  const price = formatPrice(service.priceCents);
+  const price =
+    formatPrice(service.priceCents) +
+    (service.type === "sub" ? " a month" : "");
 
   // Coming back from Stripe with the browser's back button can restore this page
   // frozen mid-payment, with old times.

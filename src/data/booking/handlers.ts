@@ -3,6 +3,7 @@ import type Stripe from "stripe";
 import type { Tx } from "@/db";
 import type { Service, ServiceType } from "../types";
 import { singleCheckout } from "./single";
+import { subscriptionCheckout } from "./subscription";
 
 // How each service type is sold. To sell a new type, write its CheckoutHandler
 // in its own file and register it here; a type with no handler can't be bought.
@@ -36,6 +37,7 @@ export interface CheckoutHandler {
 
 const handlers: Partial<Record<ServiceType, CheckoutHandler>> = {
   single: singleCheckout,
+  sub: subscriptionCheckout,
 };
 
 export function checkoutHandlerFor(
