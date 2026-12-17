@@ -1,6 +1,17 @@
 import { eq } from "drizzle-orm";
-import { afterAll, beforeAll, beforeEach, describe, expect, test } from "vitest";
-import { getContentSections, getSiteContent, getTestimonials } from "@/data/queries";
+import {
+  afterAll,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  test,
+} from "vitest";
+import {
+  getContentSections,
+  getSiteContent,
+  getTestimonials,
+} from "@/data/queries";
 import { parseContentInput } from "@/data/content-input";
 import { saveContent, setSitePhotoUrl } from "@/data/mutations";
 import { getDb, schema } from "@/db";
@@ -96,7 +107,8 @@ describe("saveContent persists edits that the read seam serves", () => {
   });
 
   test("setSitePhotoUrl stores a photo URL that getSiteContent returns", async () => {
-    const url = "http://127.0.0.1:54321/storage/v1/object/public/coach-photos/x.webp";
+    const url =
+      "http://127.0.0.1:54321/storage/v1/object/public/coach-photos/x.webp";
     await setSitePhotoUrl({ slot: "coach" }, url);
     expect((await getSiteContent()).coach.photoUrl).toBe(url);
 
@@ -106,8 +118,12 @@ describe("saveContent persists edits that the read seam serves", () => {
 
   test("setSitePhotoUrl can target a specific testimonial by id", async () => {
     const [first] = await getTestimonials();
-    const url = "http://127.0.0.1:54321/storage/v1/object/public/coach-photos/t.webp";
-    await setSitePhotoUrl({ slot: "testimonial", testimonialId: first.id }, url);
+    const url =
+      "http://127.0.0.1:54321/storage/v1/object/public/coach-photos/t.webp";
+    await setSitePhotoUrl(
+      { slot: "testimonial", testimonialId: first.id },
+      url,
+    );
 
     const after = (await getTestimonials()).find((t) => t.id === first.id);
     expect(after?.photoUrl).toBe(url);
