@@ -1,7 +1,6 @@
 import type {
   Availability,
   PortalToday,
-  PromoCode,
   Service,
   SiteContent,
   Testimonial,
@@ -135,18 +134,21 @@ export const services: Service[] = [
   },
 ];
 
-export const promoCodes: PromoCode[] = [
+// Switched off: nothing made in the seed exists in Stripe, so none may look live.
+export const promoCodes = [
   {
     code: "NEWYEAR",
-    discount: "20% off first pack",
-    uses: "4 / 25",
-    expires: "Jan 31, 2027",
+    percentOff: 20,
+    amountOffCents: null,
+    maxRedemptions: 25,
+    expiresAt: "2027-02-01T06:59:59.000Z",
   },
   {
     code: "FRIEND",
-    discount: "1 free session",
-    uses: "2 / ∞",
-    expires: "Never",
+    percentOff: null,
+    amountOffCents: 9500,
+    maxRedemptions: null,
+    expiresAt: null,
   },
 ];
 

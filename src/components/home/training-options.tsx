@@ -7,6 +7,8 @@ import { SectionHeading } from "@/components/ui/section-heading";
 import type { Service } from "@/data/types";
 import { formatPrice, perSessionCents } from "@/lib/format";
 
+const waysToTrain = ["One way", "Two ways", "Three ways"];
+
 interface Option {
   label: string;
   title: string;
@@ -49,6 +51,7 @@ function buildOptions(services: Service[], gymName: string): Option[] {
   const semiPrivate = services.find((service) => service.type === "group");
   const online = services.find((service) => service.type === "sub");
   const options: Option[] = [];
+  const lengths = new Set(oneToOne.map((service) => service.minutes));
 
   if (oneToOne.length > 0) {
     options.push({
@@ -56,7 +59,9 @@ function buildOptions(services: Service[], gymName: string): Option[] {
       title: "1:1 Training",
       description: `Hands-on coaching at ${gymName}. Form, load and pace dialed in every rep.`,
       points: [
-        "60-minute private sessions",
+        lengths.size === 1
+          ? `${[...lengths][0]}-minute private sessions`
+          : "Private sessions",
         "Written program in your portal",
         "Early-morning and evening slots",
       ],
@@ -115,11 +120,15 @@ export function TrainingOptions({
   services: Service[];
   gymName: string;
 }) {
+  const options = buildOptions(services, gymName);
+  // The header links here even when the coach has hidden everything.
+  if (options.length === 0) return <div id="train" />;
+
   return (
     <section id="train" className="site-wrap pt-[112px]">
       <div className="mb-[48px] flex flex-wrap items-end justify-between gap-[24px]">
         <SectionHeading>
-          Three ways
+          {waysToTrain[options.length - 1]}
           <br />
           to train
         </SectionHeading>
@@ -129,7 +138,7 @@ export function TrainingOptions({
         </p>
       </div>
       <div className="scroll-rise grid grid-cols-[repeat(auto-fit,minmax(300px,1fr))] gap-[16px]">
-        {buildOptions(services, gymName).map((option) => (
+        {options.map((option) => (
           <Card
             key={option.title}
             variant={option.featured ? "featured" : "default"}

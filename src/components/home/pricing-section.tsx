@@ -47,6 +47,31 @@ function PricingCard({ service }: { service: Service }) {
   );
 }
 
+function packExpiry(services: Service[]): string | null {
+  const days = services
+    .filter(({ type }) => type === "pack" || type === "group")
+    .map((service) => service.expiryDays)
+    .filter((expiry) => expiry > 0);
+  if (days.length === 0) return null;
+  const shortest = Math.min(...days);
+  const longest = Math.max(...days);
+  const range = shortest === longest ? shortest : `${shortest}–${longest}`;
+  return `Packs expire ${range} days after purchase`;
+}
+
+/** The coach can hide every priced service; the header still links here. */
+function NoPrices({ bookable }: { bookable: boolean }) {
+  return bookable ? (
+    <ButtonLink prefetch={false} href="/book">
+      See what you can book
+    </ButtonLink>
+  ) : (
+    <p className="text-[17px] leading-[1.6] text-muted">
+      Nothing is on sale right now. New options are on the way.
+    </p>
+  );
+}
+
 export function PricingSection({
   services,
   cancellationHours,
@@ -54,12 +79,9 @@ export function PricingSection({
   services: Service[];
   cancellationHours: number;
 }) {
-  const expiryDays = Math.max(
-    0,
-    ...services.map((service) => service.expiryDays),
-  );
+  const cards = services.filter((service) => service.pricing);
   const finePrint = [
-    expiryDays > 0 && `Packs expire ${expiryDays} days after purchase`,
+    packExpiry(cards),
     `${cancellationHours}-hour cancellation policy`,
     "Secure checkout by Stripe",
   ].filter(Boolean);
@@ -69,14 +91,20 @@ export function PricingSection({
       <SectionHeading kicker="Pricing" className="mb-[48px]">
         Simple, upfront pricing
       </SectionHeading>
-      <div className="scroll-rise grid grid-cols-[repeat(auto-fit,minmax(250px,1fr))] gap-[16px]">
-        {services.map((service) => (
-          <PricingCard key={service.id} service={service} />
-        ))}
-      </div>
-      <p className="mt-[20px] text-[14px] text-faint">
-        {finePrint.join(" · ")}
-      </p>
+      {cards.length > 0 ? (
+        <>
+          <div className="scroll-rise grid grid-cols-[repeat(auto-fit,minmax(250px,1fr))] gap-[16px]">
+            {cards.map((service) => (
+              <PricingCard key={service.id} service={service} />
+            ))}
+          </div>
+          <p className="mt-[20px] text-[14px] text-faint">
+            {finePrint.join(" · ")}
+          </p>
+        </>
+      ) : (
+        <NoPrices bookable={services.length > 0} />
+      )}
     </section>
   );
 }

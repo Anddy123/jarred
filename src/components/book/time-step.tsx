@@ -3,6 +3,7 @@ import { Button } from "@/components/ui/button";
 import { MonoLabel } from "@/components/ui/mono-label";
 import type { BookingDay } from "@/data/types";
 import { cn } from "@/lib/utils";
+import { MessageCoach } from "./message-coach";
 import { StaggerItem, StepHeading } from "./step-motion";
 
 const option =
@@ -136,7 +137,6 @@ function FullyBooked({
   animated: boolean;
   instagram: string;
 }) {
-  const handle = instagram.replace(/^@/, "");
   return (
     <>
       <StepHeading
@@ -144,14 +144,7 @@ function FullyBooked({
         title="Fully booked"
         intro="Every time on the calendar is taken right now. New times open up every day, and cancellations show here right away."
       />
-      <a
-        href={`https://www.instagram.com/${encodeURIComponent(handle)}`}
-        target="_blank"
-        rel="noreferrer"
-        className="press inline-block rounded-[2px] border border-line-strong px-[24px] py-[16px] font-semibold"
-      >
-        Message @{handle} to ask about a time
-      </a>
+      <MessageCoach instagram={instagram}>to ask about a time</MessageCoach>
     </>
   );
 }
