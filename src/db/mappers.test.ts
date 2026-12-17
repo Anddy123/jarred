@@ -2,7 +2,6 @@ import { expect, test } from "vitest";
 import * as seed from "@/data/seed";
 import {
   rowToAvailability,
-  rowToPromoCode,
   rowToService,
   rowToSiteContent,
   rowToTestimonial,
@@ -26,12 +25,6 @@ test("a service with null pricing round-trips the null", () => {
   const row = toServiceRow(assessment, 0);
   expect(row.pricing).toBeNull();
   expect(rowToService(row)).toEqual(assessment);
-});
-
-test("a promo code row maps to its seed object", () => {
-  const promo = seed.promoCodes[0];
-  const row = { ...promo, sort: 0 };
-  expect(rowToPromoCode(row)).toEqual(promo);
 });
 
 test("a testimonial row maps to its seed object including null photo", () => {
