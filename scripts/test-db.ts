@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { drizzle } from "drizzle-orm/postgres-js";
 import postgres from "postgres";
 import * as schema from "../src/db/schema.ts";
+import { isLoopbackUrl } from "../src/lib/loopback.ts";
 import { seedDatabase } from "./seed.ts";
 
 // Per-run ephemeral test databases, so parallel worktrees never collide.
@@ -60,6 +61,11 @@ function orderedMigrations(): string[] {
     .sort();
 }
 
+// DATABASE_URL may point at a hosted project, so never create databases there.
+if (!isLoopbackUrl(BASE_URL)) {
+  throw new Error("Test databases are only created on a local Postgres");
+}
+
 function adminUrl(): string {
   // Connect to the maintenance DB to run CREATE/DROP DATABASE.
   const url = new URL(BASE_URL);
@@ -67,7 +73,7 @@ function adminUrl(): string {
   return url.toString();
 }
 
-function runUrl(dbName: string): string {
+export function runUrl(dbName: string): string {
   const url = new URL(BASE_URL);
   url.pathname = `/${dbName}`;
   return url.toString();
@@ -79,8 +85,11 @@ export interface EphemeralDb {
   drop: () => Promise<void>;
 }
 
-export async function createEphemeralDb(): Promise<EphemeralDb> {
-  const name = `test_${randomUUID().replace(/-/g, "")}`;
+export const newTestDbName = () => `test_${randomUUID().replace(/-/g, "")}`;
+
+export async function createEphemeralDb(
+  name = newTestDbName(),
+): Promise<EphemeralDb> {
   const admin = postgres(adminUrl(), { max: 1 });
   try {
     await admin.unsafe(`CREATE DATABASE "${name}"`);
@@ -108,18 +117,14 @@ export async function createEphemeralDb(): Promise<EphemeralDb> {
     await client.end();
   }
 
-  return {
-    name,
-    url,
-    drop: async () => {
-      const dropAdmin = postgres(adminUrl(), { max: 1 });
-      try {
-        await dropAdmin.unsafe(
-          `DROP DATABASE IF EXISTS "${name}" WITH (FORCE)`,
-        );
-      } finally {
-        await dropAdmin.end();
-      }
-    },
-  };
+  return { name, url, drop: () => dropDb(name) };
+}
+
+export async function dropDb(name: string): Promise<void> {
+  const admin = postgres(adminUrl(), { max: 1 });
+  try {
+    await admin.unsafe(`DROP DATABASE IF EXISTS "${name}" WITH (FORCE)`);
+  } finally {
+    await admin.end();
+  }
 }

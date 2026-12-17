@@ -26,7 +26,7 @@ afterEach(() => {
 // fileParallelism: false). This file mutates the editable availability columns
 // (days/rules/min-notice) and time_off, so restore the seed values afterwards
 // to keep other files isolated. persistAvailability resets exactly those
-// columns; slot_times/booked_slots are never touched here.
+// columns.
 afterAll(async () => {
   await persistAvailability({
     days: seedAvailability.days,
@@ -74,7 +74,7 @@ describe("persistAvailability + read round-trip", () => {
         rule.label === "Minimum notice" ? { ...rule, value: "2 hours" } : rule,
       ),
     });
-    const lenient = await getBookingDays();
+    const lenient = (await getBookingDays([60]))[60];
 
     await persistAvailability({
       ...base,
@@ -82,7 +82,7 @@ describe("persistAvailability + read round-trip", () => {
         rule.label === "Minimum notice" ? { ...rule, value: "24 hours" } : rule,
       ),
     });
-    const strict = await getBookingDays();
+    const strict = (await getBookingDays([60]))[60];
 
     const openCount = (days: typeof lenient) =>
       days.reduce(
@@ -119,6 +119,16 @@ describe("saveAvailability server action owner gate", () => {
       ),
     });
     expect(result.ok).toBe(false);
+  });
+
+  test("says which time off it can't read", async () => {
+    vi.spyOn(owner, "requireOwner").mockResolvedValue(undefined);
+    const result = await saveAvailability({
+      ...payload,
+      timeOff: [{ dates: "sometime soon", reason: "Travel" }],
+    });
+    expect(result.ok).toBe(false);
+    expect(result.error).toContain('"sometime soon"');
   });
 
   test("persists when the caller is the owner", async () => {

@@ -6,7 +6,8 @@ import * as schema from "./schema";
 // The connection is created lazily on first use and keyed by DATABASE_URL, so
 // integration tests can point `process.env.DATABASE_URL` at an ephemeral
 // per-run database before the first query runs. See 03-db-drizzle-supabase.md.
-type Db = ReturnType<typeof drizzle<typeof schema>>;
+export type Db = ReturnType<typeof drizzle<typeof schema>>;
+export type Tx = Parameters<Parameters<Db["transaction"]>[0]>[0];
 
 let cached: { url: string; client: postgres.Sql; db: Db } | undefined;
 

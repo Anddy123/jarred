@@ -1,6 +1,6 @@
 import "server-only";
 import { asc } from "drizzle-orm";
-import { cacheLife, cacheTag } from "next/cache";
+import { cacheLife, cacheTag, io } from "next/cache";
 import { getDb, schema } from "@/db";
 import {
   rowToAvailability,
@@ -11,7 +11,8 @@ import {
 } from "@/db/mappers";
 import { CACHE_TAGS } from "./cache-tags";
 import { CONTENT_LIMITS } from "./content-input";
-import { buildBookingDays, nextWeekday } from "./schedule";
+import { readCalendar } from "./booking/calendar";
+import { buildBookingDays, nextWeekday, parseScheduleRules } from "./schedule";
 import * as seed from "./seed";
 import type {
   Availability,
@@ -78,7 +79,10 @@ export async function getTestimonials(): Promise<Testimonial[]> {
   return rows.map(rowToTestimonial);
 }
 
-async function readAvailability() {
+export async function getAvailability(): Promise<Availability> {
+  "use cache";
+  cacheLife("hours");
+  cacheTag(CACHE_TAGS.availability);
   const db = getDb();
   const [row] = await db.select().from(schema.availability).limit(1);
   if (!row) {
@@ -88,32 +92,48 @@ async function readAvailability() {
     .select()
     .from(schema.timeOff)
     .orderBy(asc(schema.timeOff.sort));
-  return { row, timeOffRows };
-}
-
-export async function getAvailability(): Promise<Availability> {
-  "use cache";
-  cacheLife("hours");
-  cacheTag(CACHE_TAGS.availability);
-  const { row, timeOffRows } = await readAvailability();
   return rowToAvailability(row, timeOffRows);
 }
 
-export async function getBookingDays(): Promise<BookingDay[]> {
-  "use cache";
-  cacheLife("minutes");
-  cacheTag(CACHE_TAGS.availability);
-  const { row } = await readAvailability();
-  const config = {
-    slotTimes: row.slotTimes,
-    bookedSlots: row.bookedSlots,
-    minimumNoticeHours: row.minimumNoticeHours,
-  };
-  return buildBookingDays(new Date(), 7, config);
+/** How late a client may cancel for free: the rule the coach edits in admin. */
+export async function getCancellationHours(): Promise<number> {
+  return parseScheduleRules((await getAvailability()).rules).lateCancelHours;
 }
 
+/**
+ * The bookable days for each session length. Not cached: /book has to show what
+ * is open now. Pass the visitor's own pending hold so it doesn't block them.
+ */
+export async function getBookingDays(
+  sessionMinutes: number[],
+  ownHoldId?: string,
+): Promise<Record<number, BookingDay[]>> {
+  // Keeps the clock out of prerendered output (a no-op inside "use cache").
+  await io();
+  const calendar = await readCalendar(getDb(), {
+    now: new Date(),
+    minutes: 0,
+    excludeBookingId: ownHoldId,
+  });
+  return Object.fromEntries(
+    sessionMinutes.map((minutes) => [
+      minutes,
+      buildBookingDays({ ...calendar, minutes }),
+    ]),
+  );
+}
+
+// Bookings refresh the tag, but a hold that lapses doesn't, hence the short life.
 export async function getNextOpenSlot(): Promise<string | null> {
-  for (const day of await getBookingDays()) {
+  "use cache";
+  cacheLife({ stale: 300, revalidate: 60, expire: 600 });
+  cacheTag(CACHE_TAGS.availability, CACHE_TAGS.services);
+  const single = (await getLiveServices()).find(
+    (service) => service.type === "single",
+  );
+  const minutes = single?.minutes ?? 60;
+  const { [minutes]: days } = await getBookingDays([minutes]);
+  for (const day of days) {
     const slot = day.slots.find((candidate) => !candidate.taken);
     if (slot) return `${day.weekday} · ${slot.label} · In-person`;
   }

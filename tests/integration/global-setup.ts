@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { createEphemeralDb, type EphemeralDb } from "../../scripts/test-db.ts";
+import { isLoopbackUrl } from "../../src/lib/loopback.ts";
 
 // Vitest global setup: stand up one ephemeral DB for the whole integration
 // run, expose its URL via DATABASE_URL (and a provide() value), drop it after.
@@ -33,6 +34,12 @@ export async function setup({
   provide: (key: string, value: unknown) => void;
 }) {
   loadEnvLocal();
+  // These suites create users and files, so never let them near a hosted project.
+  if (!isLoopbackUrl(process.env.NEXT_PUBLIC_SUPABASE_URL)) {
+    throw new Error(
+      "Integration tests need NEXT_PUBLIC_SUPABASE_URL to be local Supabase",
+    );
+  }
   ephemeral = await createEphemeralDb();
   process.env.DATABASE_URL = ephemeral.url;
   provide("databaseUrl", ephemeral.url);

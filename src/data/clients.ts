@@ -1,54 +1,109 @@
 import "server-only";
 
-import { eq } from "drizzle-orm";
-import { getDb, schema } from "@/db";
+import { and, eq, isNull, sql } from "drizzle-orm";
+import { getDb, schema, type Db, type Tx } from "@/db";
 
 export interface ClientRecord {
   id: string;
-  userId: string;
+  /** The Supabase auth user, once provisioned or signed in. */
+  userId: string | null;
   email: string;
   name: string | null;
+  phone: string | null;
+}
+
+const { clients } = schema;
+
+const columns = {
+  id: clients.id,
+  userId: clients.userId,
+  email: clients.email,
+  name: clients.name,
+  phone: clients.phone,
+};
+
+const normalizeEmail = (email: string) => email.trim().toLowerCase();
+const emailIs = (email: string) =>
+  eq(sql`lower(${clients.email})`, normalizeEmail(email));
+
+/**
+ * The client for a paying guest, created or matched by email. Details already on
+ * file win: whoever pays only claims this email, they haven't proved it.
+ */
+export async function upsertClientForContact(
+  db: Db | Tx,
+  contact: { email: string; name: string; phone: string },
+): Promise<ClientRecord> {
+  await db
+    .insert(clients)
+    .values({ ...contact, email: normalizeEmail(contact.email) })
+    .onConflictDoNothing();
+  const [row] = await db
+    .update(clients)
+    .set({
+      name: sql`coalesce(${clients.name}, ${contact.name})`,
+      phone: sql`coalesce(${clients.phone}, ${contact.phone})`,
+    })
+    .where(emailIs(contact.email))
+    .returning(columns);
+  return row;
+}
+
+/** Ties a client to the auth user provisioned for it. Never replaces a link. */
+export async function linkClientToUser(
+  clientId: string,
+  userId: string,
+): Promise<void> {
+  await getDb()
+    .update(clients)
+    .set({ userId })
+    .where(and(eq(clients.id, clientId), isNull(clients.userId)));
 }
 
 /**
- * Link a Supabase auth user to a `clients` row, creating it on first sign-in and
- * matching it on every subsequent one (idempotent, keyed by the auth user id).
- * Runs through the service-role connection, so it provisions the row regardless
- * of RLS. Satisfies "a client record is linked to its Supabase auth user" (#2).
+ * The client row for a signed-in user, created on first sign-in. A guest who has
+ * already paid is matched by email. Only call this with an email Supabase has
+ * just verified: the match hands over that person's bookings.
  */
 export async function ensureClientForUser(user: {
   id: string;
   email: string;
   name?: string | null;
 }): Promise<ClientRecord> {
-  const db = getDb();
-  const [row] = await db
-    .insert(schema.clients)
-    .values({ userId: user.id, email: user.email, name: user.name ?? null })
-    .onConflictDoUpdate({
-      target: schema.clients.userId,
-      set: { email: user.email },
-    })
-    .returning();
+  return getDb().transaction(async (tx) => {
+    const [linked] = await tx
+      .select(columns)
+      .from(clients)
+      .where(eq(clients.userId, user.id));
+    if (linked) return linked;
 
-  return {
-    id: row.id,
-    userId: row.userId,
-    email: row.email,
-    name: row.name,
-  };
+    await tx
+      .insert(clients)
+      .values({
+        userId: user.id,
+        email: normalizeEmail(user.email),
+        name: user.name ?? null,
+      })
+      .onConflictDoNothing();
+    // Also covers an auth user that was deleted and made again: same verified
+    // email, new id.
+    const [row] = await tx
+      .update(clients)
+      .set({ userId: user.id })
+      .where(emailIs(user.email))
+      .returning(columns);
+    return row;
+  });
 }
 
 /** The client row for an auth user, or null if none exists yet. */
 export async function getClientByUserId(
   userId: string,
 ): Promise<ClientRecord | null> {
-  const db = getDb();
-  const [row] = await db
-    .select()
-    .from(schema.clients)
-    .where(eq(schema.clients.userId, userId))
+  const [row] = await getDb()
+    .select(columns)
+    .from(clients)
+    .where(eq(clients.userId, userId))
     .limit(1);
-  if (!row) return null;
-  return { id: row.id, userId: row.userId, email: row.email, name: row.name };
+  return row ?? null;
 }

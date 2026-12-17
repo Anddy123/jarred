@@ -6,6 +6,7 @@ import {
   toAvailabilityWrite,
   type AvailabilitySavePayload,
 } from "./availability-write";
+import type { DateRange } from "./time-off";
 
 // The service-role write path for admin availability edits. `import
 // "server-only"` keeps this out of any client bundle. Writes go through the
@@ -25,30 +26,23 @@ export async function persistAvailability(
   // Validate again at the DB boundary so this module is safe to call directly
   // (integration tests, future callers) without trusting the caller.
   const parsed = availabilitySaveSchema.parse(payload);
-  const write = toAvailabilityWrite(parsed);
   const db = getDb();
 
   await db.transaction(async (tx) => {
+    const stored = new Map<string, DateRange>();
+    for (const row of await tx.select().from(schema.timeOff)) {
+      if (row.startsOn && row.endsOn) {
+        stored.set(row.dates, { startsOn: row.startsOn, endsOn: row.endsOn });
+      }
+    }
+    const write = toAvailabilityWrite(parsed, new Date(), stored);
+
     await tx
       .insert(schema.availability)
-      .values({
-        id: AVAILABILITY_ID,
-        days: write.availability.days,
-        rules: write.availability.rules,
-        // slot_times and booked_slots are engine inputs owned elsewhere; the
-        // admin screen does not edit them, so leave them to onConflict's
-        // untouched columns by only updating the editable ones.
-        slotTimes: [],
-        bookedSlots: [],
-        minimumNoticeHours: write.availability.minimumNoticeHours,
-      })
+      .values({ id: AVAILABILITY_ID, ...write.availability })
       .onConflictDoUpdate({
         target: schema.availability.id,
-        set: {
-          days: write.availability.days,
-          rules: write.availability.rules,
-          minimumNoticeHours: write.availability.minimumNoticeHours,
-        },
+        set: write.availability,
       });
 
     await tx.delete(schema.timeOff);
@@ -56,9 +50,7 @@ export async function persistAvailability(
       await tx.insert(schema.timeOff).values(
         write.timeOff.map((entry) => ({
           id: `timeoff-${entry.sort}`,
-          dates: entry.dates,
-          reason: entry.reason,
-          sort: entry.sort,
+          ...entry,
         })),
       );
     }

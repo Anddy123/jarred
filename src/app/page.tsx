@@ -12,6 +12,7 @@ import { SiteFooter } from "@/components/home/site-footer";
 import { SiteHeader } from "@/components/home/site-header";
 import { TrainingOptions } from "@/components/home/training-options";
 import {
+  getCancellationHours,
   getLiveServices,
   getNextOpenSlot,
   getSiteContent,
@@ -27,12 +28,14 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function Home() {
-  const [site, services, testimonials, nextSlot] = await Promise.all([
-    getSiteContent(),
-    getLiveServices(),
-    getTestimonials(),
-    getNextOpenSlot(),
-  ]);
+  const [site, services, testimonials, nextSlot, cancellationHours] =
+    await Promise.all([
+      getSiteContent(),
+      getLiveServices(),
+      getTestimonials(),
+      getNextOpenSlot(),
+      getCancellationHours(),
+    ]);
 
   return (
     <>
@@ -47,7 +50,7 @@ export default async function Home() {
         <CoachSection coach={site.coach} location={site.location} />
         <PricingSection
           services={services}
-          cancellationHours={site.cancellationHours}
+          cancellationHours={cancellationHours}
         />
         <FaqSection faqs={site.faqs} />
         <FinalCta />

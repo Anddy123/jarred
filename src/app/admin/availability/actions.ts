@@ -27,7 +27,14 @@ export async function saveAvailability(
 
   const parsed = availabilitySaveSchema.safeParse(input);
   if (!parsed.success) {
-    return { ok: false, error: "Some availability settings are invalid." };
+    // Time off is the one free-text field, so say what is wrong with it.
+    const timeOff = parsed.error.issues.find(
+      (issue) => issue.path[0] === "timeOff",
+    );
+    return {
+      ok: false,
+      error: timeOff?.message ?? "Some availability settings are invalid.",
+    };
   }
 
   try {

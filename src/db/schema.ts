@@ -1,12 +1,16 @@
 import { sql } from "drizzle-orm";
 import {
   boolean,
+  check,
+  date,
+  index,
   integer,
   jsonb,
   pgPolicy,
   pgTable,
   text,
   timestamp,
+  uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
 import { authenticatedRole } from "drizzle-orm/supabase";
@@ -77,7 +81,9 @@ export const siteContent = pgTable(
     faqs: jsonb("faqs").$type<Faq[]>().notNull(),
     published: boolean("published").notNull().default(true),
   },
-  () => [publicRead("site_content_public_read_published", sql`published = true`)],
+  () => [
+    publicRead("site_content_public_read_published", sql`published = true`),
+  ],
 ).enableRLS();
 
 // testimonials --------------------------------------------------------------
@@ -98,9 +104,8 @@ export const testimonials = pgTable(
 ).enableRLS();
 
 // availability --------------------------------------------------------------
-// Single logical row keyed by a constant id. Holds both the admin-editable
-// weekly hours/rules and the scheduling engine inputs (slot times, booked
-// slot indexes, minimum notice) that drive getBookingDays.
+// Single logical row keyed by a constant id: the admin-editable weekly hours and
+// booking rules. The slot engine (src/data/schedule.ts) reads both as saved.
 export const availability = pgTable(
   "availability",
   {
@@ -109,19 +114,20 @@ export const availability = pgTable(
     rules: jsonb("rules")
       .$type<{ label: string; options: string[]; value: string }[]>()
       .notNull(),
-    slotTimes: jsonb("slot_times").$type<string[]>().notNull(),
-    bookedSlots: jsonb("booked_slots").$type<number[][]>().notNull(),
-    minimumNoticeHours: integer("minimum_notice_hours").notNull(),
   },
   () => [publicRead("availability_public_read")],
 ).enableRLS();
 
 // time_off ------------------------------------------------------------------
+// `dates` is what the coach typed; starts_on/ends_on are the Phoenix dates it was
+// read as when saved. They are null only on rows older than those columns.
 export const timeOff = pgTable(
   "time_off",
   {
     id: text("id").primaryKey(),
     dates: text("dates").notNull(),
+    startsOn: date("starts_on"),
+    endsOn: date("ends_on"),
     reason: text("reason").notNull(),
     sort: integer("sort").notNull().default(0),
   },
@@ -129,48 +135,139 @@ export const timeOff = pgTable(
 ).enableRLS();
 
 // clients -------------------------------------------------------------------
-// A client record linked to its Supabase auth user (#2). `userId` holds the
-// `auth.users` id. We deliberately do NOT declare a DB-level foreign key to
-// `auth.users`: that table is managed by GoTrue in the `auth` schema and is
-// absent from a plain `CREATE DATABASE` (our ephemeral test DBs), so an FK
-// would make the migration unreplayable there. Uniqueness enforces one client
-// row per auth user instead.
+// One row per person, unique on the lowercased email. `userId` is their Supabase
+// auth user: null until it is provisioned by the payment webhook or by a first
+// sign-in with the same verified email. We deliberately do NOT declare a foreign
+// key to `auth.users`: that table is managed by GoTrue in the `auth` schema and
+// is absent from a plain `CREATE DATABASE` (our ephemeral test DBs).
 //
-// RLS: an authenticated client may read/write ONLY its own row (auth.uid() =
-// user_id). The owner/coach performs cross-client writes through the
-// service-role client, which bypasses RLS entirely (see admin.ts / 05-auth.md).
+// RLS: a client may only read its own row. Every write goes through the server
+// connection, so a signed-in user can't claim somebody else's email.
 export const clients = pgTable(
   "clients",
   {
     id: uuid("id").primaryKey().defaultRandom(),
-    userId: uuid("user_id").notNull().unique(),
+    userId: uuid("user_id").unique(),
     email: text("email").notNull(),
     name: text("name"),
+    phone: text("phone"),
     createdAt: timestamp("created_at", { withTimezone: true })
       .notNull()
       .defaultNow(),
   },
   (table) => [
+    uniqueIndex("clients_email_lower_unique").on(sql`lower(${table.email})`),
     pgPolicy("clients_select_own", {
       for: "select",
       to: authenticatedRole,
       using: sql`(select auth.uid()) = ${table.userId}`,
     }),
-    pgPolicy("clients_insert_own", {
-      for: "insert",
-      to: authenticatedRole,
-      withCheck: sql`(select auth.uid()) = ${table.userId}`,
-    }),
-    pgPolicy("clients_update_own", {
-      for: "update",
-      to: authenticatedRole,
-      using: sql`(select auth.uid()) = ${table.userId}`,
-      withCheck: sql`(select auth.uid()) = ${table.userId}`,
-    }),
-    pgPolicy("clients_delete_own", {
-      for: "delete",
-      to: authenticatedRole,
-      using: sql`(select auth.uid()) = ${table.userId}`,
-    }),
   ],
+).enableRLS();
+
+// purchases -----------------------------------------------------------------
+// One row per paid single session or pack, written only by the Stripe webhook.
+// The balance is never stored: it is `sessions` minus the bookings against the
+// purchase that are confirmed, live-pending, or cancelled with the credit
+// consumed. RLS on with no policies: server connection only.
+export const purchases = pgTable(
+  "purchases",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    clientId: uuid("client_id")
+      .notNull()
+      .references(() => clients.id),
+    serviceId: text("service_id")
+      .notNull()
+      .references(() => services.id),
+    sessions: integer("sessions").notNull(),
+    /** Null means the sessions never expire. */
+    expiresAt: timestamp("expires_at", { withTimezone: true }),
+    /** What was actually charged, after any discount. */
+    amountPaidCents: integer("amount_paid_cents").notNull(),
+    status: text("status")
+      .$type<"active" | "refunded">()
+      .notNull()
+      .default("active"),
+    stripeCheckoutSessionId: text("stripe_checkout_session_id")
+      .notNull()
+      .unique(),
+    /** Null when a discount brought the charge to zero. */
+    stripePaymentIntentId: text("stripe_payment_intent_id").unique(),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => [
+    index("purchases_client_id_idx").on(table.clientId),
+    check("purchases_status", sql`${table.status} in ('active', 'refunded')`),
+  ],
+).enableRLS();
+
+// bookings ------------------------------------------------------------------
+// A row is a hold (`pending` until hold_expires_at) that the webhook confirms.
+// The migration also adds an exclusion constraint drizzle can't express:
+// `bookings_no_overlap` stops two non-cancelled bookings sharing any minute.
+// RLS on with no policies: server connection only.
+export const bookings = pgTable(
+  "bookings",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    /** Null while a guest is still paying. */
+    clientId: uuid("client_id").references(() => clients.id),
+    serviceId: text("service_id")
+      .notNull()
+      .references(() => services.id),
+    purchaseId: uuid("purchase_id").references(() => purchases.id),
+    // Contact details as given for this booking.
+    contactName: text("contact_name").notNull(),
+    contactEmail: text("contact_email").notNull(),
+    contactPhone: text("contact_phone").notNull(),
+    goal: text("goal").notNull(),
+    notes: text("notes").notNull().default(""),
+    startsAt: timestamp("starts_at", { withTimezone: true }).notNull(),
+    endsAt: timestamp("ends_at", { withTimezone: true }).notNull(),
+    status: text("status")
+      .$type<"pending" | "confirmed" | "cancelled">()
+      .notNull(),
+    holdExpiresAt: timestamp("hold_expires_at", { withTimezone: true }),
+    cancelledAt: timestamp("cancelled_at", { withTimezone: true }),
+    /** A late cancellation still uses up the session it was booked with. */
+    creditConsumed: boolean("credit_consumed").notNull().default(false),
+    stripeCheckoutSessionId: text("stripe_checkout_session_id").unique(),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => [
+    index("bookings_starts_at_idx").on(table.startsAt),
+    index("bookings_client_id_idx").on(table.clientId),
+    index("bookings_purchase_id_idx").on(table.purchaseId),
+    check(
+      "bookings_status",
+      sql`${table.status} in ('pending', 'confirmed', 'cancelled')`,
+    ),
+    check(
+      "bookings_pending_has_hold",
+      sql`${table.status} <> 'pending' or ${table.holdExpiresAt} is not null`,
+    ),
+    check(
+      "bookings_ends_after_start",
+      sql`${table.endsAt} > ${table.startsAt}`,
+    ),
+  ],
+).enableRLS();
+
+// stripe_events -------------------------------------------------------------
+// Webhook events already applied, so a redelivery does nothing.
+export const stripeEvents = pgTable(
+  "stripe_events",
+  {
+    id: text("id").primaryKey(),
+    type: text("type").notNull(),
+    processedAt: timestamp("processed_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  () => [],
 ).enableRLS();
