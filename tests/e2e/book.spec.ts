@@ -1,5 +1,5 @@
 import { readFile } from "node:fs/promises";
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page, type TestInfo } from "@playwright/test";
 import { runId } from "./support/env";
 
 // Payment goes through the local Stripe stub, which sends the app a signed
@@ -19,6 +19,32 @@ async function pickService(page: Page, name: RegExp) {
       timeout: 500,
     });
   }).toPass();
+}
+
+/**
+ * Selects an open time some weeks ahead. Everything here shares one database, so
+ * stay out of each other's way: each test has its own week, each project its own
+ * end of the day, and nobody uses Mondays, which an admin test switches off.
+ */
+async function pickTime(page: Page, weeksAhead: number, info: TestInfo) {
+  for (let week = 0; week < weeksAhead; week++) {
+    await page.getByRole("button", { name: "Next week" }).click();
+  }
+  const days = page
+    .getByRole("group", { name: "Day", exact: true })
+    .getByRole("button", { name: /^(?!Mon)/ });
+  for (const day of await days.all()) {
+    await day.click();
+    await expect(day).toHaveAttribute("aria-pressed", "true");
+    const open = openTimes(page);
+    if ((await open.count()) === 0) continue;
+    const slot = info.project.name === "mobile" ? open.first() : open.last();
+    const time = (await slot.textContent())!;
+    await slot.click();
+    await expect(slot).toHaveAttribute("aria-pressed", "true");
+    return { day: (await day.getAttribute("aria-label"))!, time };
+  }
+  throw new Error("No open time that week");
 }
 
 async function fillDetails(page: Page, email: string) {
@@ -41,20 +67,7 @@ test("books and pays for a session, confirmed by the webhook", async ({
   const next = page.getByRole("button", { name: "Continue" });
   await expect(next).toBeDisabled();
 
-  // Two weeks out, clear of the other tests.
-  await page.getByRole("button", { name: "Next week" }).click();
-  await page.getByRole("button", { name: "Next week" }).click();
-  // The projects share a database, so each takes its own end of the day.
-  const open =
-    testInfo.project.name === "mobile"
-      ? openTimes(page).last()
-      : openTimes(page).first();
-  const time = (await open.textContent())!;
-  const dayName = (await page
-    .getByRole("group", { name: "Day", exact: true })
-    .locator("[aria-pressed=true]")
-    .getAttribute("aria-label"))!;
-  await open.click();
+  const { day, time } = await pickTime(page, 2, testInfo);
   await next.click();
 
   const pay = page.getByRole("button", { name: "Pay $95 & book" });
@@ -83,7 +96,7 @@ test("books and pays for a session, confirmed by the webhook", async ({
     page.getByRole("heading", { name: "You're booked." }),
   ).toBeFocused({ timeout: 15_000 });
   const main = page.getByRole("main");
-  await expect(main).toContainText(`${dayName} at ${time}`);
+  await expect(main).toContainText(`${day} at ${time}`);
   await expect(page.locator("body")).not.toContainText("Test Client");
 
   const download = page.waitForEvent("download");
@@ -98,7 +111,7 @@ test("books and pays for a session, confirmed by the webhook", async ({
   await visitor.getByRole("button", { name: "Continue" }).click();
   await visitor.getByRole("button", { name: "Next week" }).click();
   await visitor.getByRole("button", { name: "Next week" }).click();
-  await visitor.getByRole("button", { name: dayName }).click();
+  await visitor.getByRole("button", { name: day }).click();
   const taken = visitor
     .getByRole("group", { name: /^Times on/ })
     .getByRole("button", { name: time, exact: true });
@@ -117,21 +130,18 @@ test("backing out of Stripe leaves the same time open to that visitor", async ({
   async function reachStripe(email: string) {
     await pickService(page, /Assessment session/);
     await page.getByRole("button", { name: "Continue" }).click();
-    await page.getByRole("button", { name: "Next week" }).click();
-    const last = openTimes(page).last();
-    const time = await last.textContent();
-    await last.click();
+    const picked = await pickTime(page, 1, testInfo);
     await page.getByRole("button", { name: "Continue" }).click();
     await fillDetails(page, email);
     await page.getByRole("checkbox").click();
     await page.getByRole("button", { name: /^Pay/ }).click();
     await expect(page.getByRole("heading", { name: "Pay $75" })).toBeVisible();
-    return time;
+    return picked;
   }
   const email = `undecided-${runId}-${testInfo.project.name}@example.com`;
   const first = await reachStripe(email);
   await page.getByRole("link", { name: "Cancel" }).click();
-  expect(await reachStripe(email)).toBe(first);
+  expect(await reachStripe(email)).toEqual(first);
 });
 
 test("changing day clears the time, and packs say they aren't on sale yet", async ({
