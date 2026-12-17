@@ -110,7 +110,6 @@ export interface PortalToday {
   weekDays: { day: string; status: WeekDayStatus }[];
   workout: { label: string; title: string; exercises: Exercise[] };
   nextSession: { date: string; detail: string };
-  pack: { left: number; total: number };
 }
 
 export interface DayHours {

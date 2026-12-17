@@ -5,6 +5,7 @@ import { getDb, schema, type Db, type Tx } from "@/db";
 import type { Service } from "../types";
 import { expireDeadHolds, lockCalendar, slotIsOpen } from "./calendar";
 import type { BookingInput } from "./input";
+import { canSubscribe } from "./subscription";
 
 const MINUTE = 60_000;
 
@@ -18,7 +19,7 @@ const MAX_LIVE_HOLDS_PER_EMAIL = 2;
 
 export type HoldResult =
   | { ok: true; bookingId: string }
-  | { ok: false; reason: "slot-taken" | "too-many-holds" };
+  | { ok: false; reason: "slot-taken" | "too-many-holds" | "cannot-subscribe" };
 
 /** Writes a pending booking that holds the slot while the visitor pays. */
 export async function createHold(
@@ -44,6 +45,10 @@ export async function createHold(
       );
     if (held.total >= MAX_LIVE_HOLDS_PER_EMAIL) {
       return { ok: false, reason: "too-many-holds" };
+    }
+
+    if (service.type === "sub" && !(await canSubscribe(tx, input.email))) {
+      return { ok: false, reason: "cannot-subscribe" };
     }
 
     const { minutes } = service;

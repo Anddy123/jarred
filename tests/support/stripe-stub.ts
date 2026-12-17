@@ -5,8 +5,8 @@ import Stripe from "stripe";
 import { createPromoStub, type PromoStub } from "./stripe-stub-promos.ts";
 
 // A local stand-in for the parts of Stripe the app uses: Checkout sessions, a
-// hosted payment page, promotion codes (stripe-stub-promos.ts), and webhooks
-// signed the way Stripe signs them. Point the
+// hosted payment page, promotion codes (stripe-stub-promos.ts), subscriptions,
+// the Billing Portal, and webhooks signed the way Stripe signs them. Point the
 // app at it with STRIPE_API_BASE_URL. Nothing here reaches the internet.
 
 type StubSession = Record<string, unknown> & {
@@ -17,6 +17,25 @@ type StubSession = Record<string, unknown> & {
   success_url: string;
   cancel_url: string;
 };
+
+/** The fields of a Stripe subscription the app reads, in this API version. */
+export interface StubSubscription {
+  id: string;
+  object: "subscription";
+  customer: string;
+  status: string;
+  cancel_at: number | null;
+  cancel_at_period_end: boolean;
+  metadata: Record<string, string>;
+  items: {
+    data: { current_period_start: number; current_period_end: number }[];
+  };
+}
+
+interface SignedWebhook {
+  body: string;
+  signature: string;
+}
 
 export interface StripeStub {
   url: string;
@@ -32,13 +51,30 @@ export interface StripeStub {
    */
   breakNext(path: RegExp, how: "lose" | "refuse"): void;
   markPaid(sessionId: string): StubSession;
+  /** Made when a subscription-mode session is paid, by subscription id. */
+  subscriptions: Map<string, StubSubscription>;
+  /** Billing Portal sessions, by id. */
+  billingSessions: Map<string, { customer: string; return_url: string }>;
   /** A webhook request for a session, signed with `webhookSecret`. */
-  webhook(type: string, sessionId: string): { body: string; signature: string };
+  webhook(type: string, sessionId: string): SignedWebhook;
+  /** A signed webhook for any object. `created` is in Unix seconds. */
+  webhookFor(type: string, object: unknown, created?: number): SignedWebhook;
   close(): Promise<void>;
 }
 
 const signer = new Stripe("sk_test_stub");
 const id = (prefix: string) => `${prefix}_${randomBytes(12).toString("hex")}`;
+
+/** The `name[...]` fields of a form-encoded Stripe request. */
+function fieldsUnder(form: Record<string, string>, name: string) {
+  return Object.fromEntries(
+    Object.entries(form).flatMap(([key, value]) =>
+      key.startsWith(`${name}[`)
+        ? [[key.slice(name.length + 1, -1), value]]
+        : [],
+    ),
+  );
+}
 
 async function readForm(request: IncomingMessage) {
   const chunks: Buffer[] = [];
@@ -60,6 +96,8 @@ export async function startStripeStub({
 }): Promise<StripeStub> {
   const sessions: StripeStub["sessions"] = new Map();
   const requests: StripeStub["requests"] = new Map();
+  const subscriptions: StripeStub["subscriptions"] = new Map();
+  const billingSessions: StripeStub["billingSessions"] = new Map();
   const promos = createPromoStub();
   /** The promotion code entered on each session. */
   const entered = new Map<string, string>();
@@ -69,11 +107,6 @@ export async function startStripeStub({
 
   function createSession(form: Record<string, string>): StubSession {
     const sessionId = id("cs_test");
-    const metadata: Record<string, string> = {};
-    for (const [key, value] of Object.entries(form)) {
-      const name = /^metadata\[(.+)\]$/.exec(key)?.[1];
-      if (name) metadata[name] = value;
-    }
     const session: StubSession = {
       id: sessionId,
       object: "checkout.session",
@@ -85,8 +118,10 @@ export async function startStripeStub({
       customer_email: form.customer_email,
       client_reference_id: form.client_reference_id,
       expires_at: Number(form.expires_at),
-      metadata,
+      metadata: fieldsUnder(form, "metadata"),
       payment_intent: null,
+      subscription: null,
+      customer: null,
       success_url: form.success_url,
       cancel_url: form.cancel_url,
       url: `${baseUrl}/pay/${sessionId}`,
@@ -117,11 +152,14 @@ export async function startStripeStub({
     const session = getSession(sessionId);
     if (session.status !== "open") throw new Error("Session is not open");
     session.status = "complete";
-    if (session.amount_total === 0) {
-      // Nothing to charge, so Stripe makes no payment intent.
-      session.payment_status = "no_payment_required";
-    } else {
-      session.payment_status = "paid";
+    // With nothing to charge, Stripe makes no payment intent.
+    const free = session.amount_total === 0;
+    session.payment_status = free ? "no_payment_required" : "paid";
+    if (session.mode === "subscription") {
+      const subscription = createSubscription(requests.get(sessionId)!);
+      session.subscription = subscription.id;
+      session.customer = subscription.customer;
+    } else if (!free) {
       session.payment_intent = id("pi");
     }
     const promoId = entered.get(sessionId);
@@ -129,14 +167,41 @@ export async function startStripeStub({
     return session;
   }
 
-  function webhook(type: string, sessionId: string) {
+  function createSubscription(form: Record<string, string>): StubSubscription {
+    const start = Math.floor(Date.now() / 1000);
+    const subscription: StubSubscription = {
+      id: id("sub"),
+      object: "subscription",
+      customer: id("cus"),
+      status: "active",
+      cancel_at: null,
+      cancel_at_period_end: false,
+      metadata: fieldsUnder(form, "subscription_data[metadata]"),
+      items: {
+        data: [
+          {
+            current_period_start: start,
+            current_period_end: start + 30 * 24 * 60 * 60,
+          },
+        ],
+      },
+    };
+    subscriptions.set(subscription.id, subscription);
+    return subscription;
+  }
+
+  function webhookFor(
+    type: string,
+    object: unknown,
+    created = Math.floor(Date.now() / 1000),
+  ): SignedWebhook {
     const body = JSON.stringify({
       id: id("evt"),
       object: "event",
       type,
-      created: Math.floor(Date.now() / 1000),
+      created,
       livemode: false,
-      data: { object: getSession(sessionId) },
+      data: { object },
     });
     const signature = signer.webhooks.generateTestHeaderString({
       payload: body,
@@ -145,9 +210,12 @@ export async function startStripeStub({
     return { body, signature };
   }
 
-  async function sendWebhook(type: string, sessionId: string) {
+  const webhook = (type: string, sessionId: string) =>
+    webhookFor(type, getSession(sessionId));
+
+  async function sendWebhook(type: string, object: unknown) {
     if (!webhookUrl) throw new Error("The stub has no webhookUrl");
-    const { body, signature } = webhook(type, sessionId);
+    const { body, signature } = webhookFor(type, object);
     const response = await fetch(webhookUrl, {
       method: "POST",
       headers: { "stripe-signature": signature },
@@ -223,10 +291,18 @@ export async function startStripeStub({
           return;
         }
         const session = markPaid(rest[0]);
-        const send = () =>
-          sendWebhook("checkout.session.completed", session.id).catch(
-            console.error,
-          );
+        // Stripe announces the subscription before the Checkout session.
+        const subscription = subscriptions.get(String(session.subscription));
+        const send = async () => {
+          try {
+            if (subscription) {
+              await sendWebhook("customer.subscription.created", subscription);
+            }
+            await sendWebhook("checkout.session.completed", session);
+          } catch (error) {
+            console.error(error);
+          }
+        };
         if (timing === "late") setTimeout(send, 3_000);
         else await send();
         response.writeHead(303, {
@@ -236,6 +312,44 @@ export async function startStripeStub({
           ),
         });
         response.end();
+        return;
+      }
+
+      if (root === "billing") {
+        const billing = billingSessions.get(rest[0]);
+        if (!billing) throw new Error(`No such portal session: ${rest[0]}`);
+        if (request.method === "GET") {
+          response.writeHead(200, { "content-type": "text/html" });
+          response.end(`<!doctype html><title>Stub Billing Portal</title>
+            <h1>Manage your subscription</h1>
+            <form method="post"><button>Cancel now</button></form>
+            <a href="${billing.return_url}">Return</a>`);
+          return;
+        }
+        for (const subscription of subscriptions.values()) {
+          if (subscription.customer !== billing.customer) continue;
+          subscription.status = "canceled";
+          await sendWebhook("customer.subscription.deleted", subscription);
+        }
+        response.writeHead(303, { location: billing.return_url });
+        response.end();
+        return;
+      }
+      if (
+        pathname === "/v1/billing_portal/sessions" &&
+        request.method === "POST"
+      ) {
+        const form = await readForm(request);
+        const billingId = id("bps");
+        billingSessions.set(billingId, {
+          customer: form.customer,
+          return_url: form.return_url,
+        });
+        json(200, {
+          id: billingId,
+          object: "billing_portal.session",
+          url: `${baseUrl}/billing/${billingId}`,
+        });
         return;
       }
 
@@ -285,11 +399,14 @@ export async function startStripeStub({
     url: baseUrl,
     sessions,
     requests,
+    subscriptions,
+    billingSessions,
     promos,
     applyPromotionCode,
     breakNext: (path, how) => void faults.push({ path, how }),
     markPaid,
     webhook,
+    webhookFor,
     close: () =>
       new Promise((resolve) => {
         server.close(() => resolve());

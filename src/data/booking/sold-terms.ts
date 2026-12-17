@@ -1,18 +1,29 @@
-import type Stripe from "stripe";
+import "server-only";
 import { z } from "zod";
 import type { Service } from "../types";
 
-// The coach can edit a service while somebody is on Stripe's page paying for it.
-// What they were offered travels with the Checkout session, so they get that and
-// not the edited version. (The price is already fixed in the session.)
+// What a checkout is selling, written into its Stripe metadata when it starts.
+// The coach may edit the service while the customer is paying; the webhook
+// records these terms, not the edited ones.
+
+export type SoldTerms = {
+  sold_type: string;
+  sold_sessions: string;
+  sold_expiry_days: string;
+};
+
+const wholeNumber = z
+  .string()
+  .regex(/^\d{1,6}$/)
+  .transform(Number);
 
 const soldTermsSchema = z.object({
   sold_type: z.enum(["single", "pack", "group", "sub"]),
-  sold_sessions: z.coerce.number().int().min(0),
-  sold_expiry_days: z.coerce.number().int().min(0),
+  sold_sessions: wholeNumber,
+  sold_expiry_days: wholeNumber,
 });
 
-export function soldTerms(service: Service) {
+export function soldTerms(service: Service): SoldTerms {
   return {
     sold_type: service.type,
     sold_sessions: String(service.sessions),
@@ -20,17 +31,14 @@ export function soldTerms(service: Service) {
   };
 }
 
-/** The service as it was when the session was opened. */
-export function withSoldTerms(
-  service: Service,
-  session: Stripe.Checkout.Session,
-): Service {
-  const terms = soldTermsSchema.safeParse(session.metadata).data;
-  if (!terms) return service;
+/** The service as it was sold. Checkouts opened before terms were kept use it as it is. */
+export function serviceAsSold(service: Service, metadata: unknown): Service {
+  const { data } = soldTermsSchema.safeParse(metadata);
+  if (!data) return service;
   return {
     ...service,
-    type: terms.sold_type,
-    sessions: terms.sold_sessions,
-    expiryDays: terms.sold_expiry_days,
+    type: data.sold_type,
+    sessions: data.sold_sessions,
+    expiryDays: data.sold_expiry_days,
   };
 }

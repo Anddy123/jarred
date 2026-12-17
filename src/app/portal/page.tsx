@@ -1,12 +1,18 @@
 import type { Metadata } from "next";
 import { SignOutButton } from "@/components/auth/sign-out-button";
 import { InfoCard } from "@/components/portal/info-card";
+import { NoProgramming } from "@/components/portal/no-programming";
 import { PortalNav } from "@/components/portal/portal-nav";
+import { SubscriptionCard } from "@/components/portal/subscription-card";
 import { WeekStrip } from "@/components/portal/week-strip";
 import { WorkoutCard } from "@/components/portal/workout-card";
 import { MonoLabel } from "@/components/ui/mono-label";
 import { requireClient } from "@/lib/auth/session";
+import { getClientBalance } from "@/data/booking/balance";
+import { getClientByUserId } from "@/data/clients";
 import { getPortalToday } from "@/data/queries";
+import { hasProgrammingAccess } from "@/data/subscription-access";
+import { getClientSubscription } from "@/data/subscriptions";
 
 export const metadata: Metadata = {
   title: "Client portal — today",
@@ -20,8 +26,19 @@ export const instant = false;
 
 export default async function PortalPage() {
   // Authenticated clients only; signed-out visitors are redirected to /login.
-  await requireClient();
-  const today = await getPortalToday();
+  const user = await requireClient();
+  const now = new Date();
+  const [today, client] = await Promise.all([
+    getPortalToday(),
+    getClientByUserId(user.id),
+  ]);
+  const [balance, subscription] = client
+    ? await Promise.all([
+        getClientBalance(client.id, now),
+        getClientSubscription(client.id, now),
+      ])
+    : [null, null];
+  const hasProgramming = hasProgrammingAccess(subscription, now);
 
   return (
     <div className="mx-auto flex min-h-dvh max-w-[480px] flex-col">
@@ -29,7 +46,7 @@ export default async function PortalPage() {
         <div className="flex items-center justify-between">
           <div>
             <MonoLabel as="div" size="sm">
-              {today.week}
+              {hasProgramming ? today.week : "Client portal"}
             </MonoLabel>
             <div className="mt-[6px] text-[22px] font-bold">
               Morning, {today.clientName}
@@ -46,8 +63,14 @@ export default async function PortalPage() {
           </div>
         </div>
 
-        <WeekStrip days={today.weekDays} />
-        <WorkoutCard workout={today.workout} />
+        {hasProgramming ? (
+          <>
+            <WeekStrip days={today.weekDays} />
+            <WorkoutCard workout={today.workout} />
+          </>
+        ) : (
+          <NoProgramming subscription={subscription} />
+        )}
 
         <div className="mt-[16px] grid grid-cols-2 gap-[12px]">
           <InfoCard label="Next session" linkText="Reschedule">
@@ -58,18 +81,30 @@ export default async function PortalPage() {
               {today.nextSession.detail}
             </div>
           </InfoCard>
-          <InfoCard label="Pack balance" linkText="Buy more">
-            <div className="mt-[8px]">
-              <span className="type-display text-[34px] font-black">
-                {today.pack.left}
-              </span>
-              <span className="text-[14px] text-muted">
-                {" "}
-                of {today.pack.total} left
-              </span>
-            </div>
-          </InfoCard>
+          {balance?.remaining ? (
+            <InfoCard label="Pack balance" linkText="Buy more">
+              <div className="mt-[8px]">
+                <span className="type-display text-[34px] font-black">
+                  {balance.remaining}
+                </span>
+                <span className="text-[14px] text-muted">
+                  {" "}
+                  of {balance.sessions} left
+                </span>
+              </div>
+            </InfoCard>
+          ) : (
+            <InfoCard label="Pack balance" linkText="Buy a pack">
+              <div className="mt-[8px] text-[16px] font-bold">
+                No sessions left
+              </div>
+              <div className="mt-[4px] text-[14px] text-muted">
+                Buy a pack to book more.
+              </div>
+            </InfoCard>
+          )}
         </div>
+        {subscription?.live && <SubscriptionCard subscription={subscription} />}
       </main>
       <PortalNav />
     </div>

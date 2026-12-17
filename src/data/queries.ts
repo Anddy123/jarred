@@ -131,9 +131,8 @@ export async function getNextOpenSlot(): Promise<string | null> {
   return null;
 }
 
-// Portal is per-client data with no table in #1's scope (clients arrive in #2,
-// pack balances/sessions in #4/#5). It stays backed by the seed demo client
-// until those tickets introduce the owning tables.
+// Demo data until #5 (next session) and the programming tickets replace it. The
+// pack balance is real: see booking/balance.ts.
 export async function getPortalToday(): Promise<PortalToday> {
   "use cache";
   cacheLife("minutes");

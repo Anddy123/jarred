@@ -4,9 +4,11 @@ import { getDb, schema } from "@/db";
 import { rowToService } from "@/db/mappers";
 import { siteUrl } from "@/lib/site-url";
 import { getStripe } from "@/lib/stripe";
+import { isBeforeExpiry } from "./balance-rules";
 import { checkoutHandlerFor, type CheckoutMetadata } from "./handlers";
 import { CHECKOUT_MINUTES, createHold, releaseHold } from "./holds";
 import type { BookingInput } from "./input";
+import { expiryOf } from "./purchases";
 import { soldTerms } from "./sold-terms";
 
 export type StartCheckoutResult =
@@ -67,27 +69,44 @@ export async function startCheckout(
     return refused(`${service.name} can't be booked online yet.`);
   }
 
+  // Paying comes later than this, so a time that passes now is safe then too.
+  if (!isBeforeExpiry(expiryOf(service, now), new Date(input.startsAt))) {
+    return refused(
+      `${service.name} has to be used within ${service.expiryDays} days. Pick an earlier time.`,
+      true,
+    );
+  }
+
   if (ownHoldId) await releaseOwnHold(ownHoldId, now);
 
   const hold = await createHold(input, service, now);
   if (!hold.ok) {
-    return hold.reason === "slot-taken"
-      ? refused("That time was just taken. Pick another one.", true)
-      : refused(
+    switch (hold.reason) {
+      case "slot-taken":
+        return refused("That time was just taken. Pick another one.", true);
+      case "too-many-holds":
+        return refused(
           "You already have bookings waiting for payment. Finish one of them, or try again in half an hour.",
         );
+      case "cannot-subscribe":
+        // Whoever typed the email hasn't proved it's theirs, so don't say why.
+        return refused(
+          `We can't start ${service.name} with this email right now. If you have a client login, sign in to your portal, or contact your coach.`,
+        );
+    }
   }
 
   const { bookingId } = hold;
   const metadata: CheckoutMetadata = {
     booking_id: bookingId,
     service_id: service.id,
+    ...soldTerms(service),
   };
   try {
     const session = await getStripe().checkout.sessions.create(
       {
         ...handler.sessionParams(service, metadata),
-        metadata: { ...metadata, ...soldTerms(service) },
+        metadata,
         // Codes come from /admin/pricing. Stripe checks them and counts uses.
         allow_promotion_codes: true,
         client_reference_id: bookingId,

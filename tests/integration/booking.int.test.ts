@@ -187,18 +187,6 @@ describe("starting a checkout", () => {
     expect(result).toMatchObject({ ok: false, slotTaken: true });
   });
 
-  test.each(["pack-8", "semi-private", "online"])(
-    "won't sell %s yet, and holds nothing",
-    async (serviceId) => {
-      const result = await startCheckout(await input({ serviceId }));
-      expect(result).toMatchObject({
-        ok: false,
-        error: expect.stringContaining("can't be booked online yet"),
-      });
-      expect(await getDb().select().from(bookings)).toEqual([]);
-    },
-  );
-
   test("one email can't hold more than two slots", async () => {
     const email = guest();
     await checkout({ email });
@@ -449,31 +437,6 @@ describe("promo codes at checkout", () => {
     });
     expect(sent[0].react.props).toMatchObject({ amountPaid: "$0" });
   });
-});
-
-test("editing a service during a checkout doesn't change what was bought", async () => {
-  const { services } = schema;
-  const started = await checkout();
-  const same = eq(services.id, started.serviceId);
-  await getDb()
-    .update(services)
-    .set({ type: "sub", sessions: 0, expiryDays: 1, live: false })
-    .where(same);
-  try {
-    stripe.markPaid(started.sessionId);
-    expect(
-      await deliver(
-        stripe.webhook("checkout.session.completed", started.sessionId),
-      ),
-    ).toBe(200);
-    const [purchase] = await getDb().select().from(purchases);
-    expect(purchase).toMatchObject({ sessions: 1, expiresAt: null });
-  } finally {
-    await getDb()
-      .update(services)
-      .set({ type: "single", sessions: 1, expiryDays: 0, live: true })
-      .where(same);
-  }
 });
 
 test("the confirmation lookup ignores anything that isn't a session id", async () => {

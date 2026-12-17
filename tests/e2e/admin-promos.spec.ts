@@ -6,7 +6,7 @@ import { coachState, runId } from "./support/env";
 
 test.use({ storageState: coachState });
 
-/** A guest takes an open 1:1 time four weeks out, which no other spec uses. */
+/** A guest takes an open 1:1 time this week, which no other spec books. */
 async function reachPayment(page: Page, info: TestInfo) {
   await page.goto("/book");
   const service = page.getByRole("button", { name: /1:1 Training session/ });
@@ -18,9 +18,6 @@ async function reachPayment(page: Page, info: TestInfo) {
   }).toPass();
   const next = page.getByRole("button", { name: "Continue" });
   await next.click();
-  for (let week = 0; week < 3; week++) {
-    await page.getByRole("button", { name: "Next week" }).click();
-  }
   const days = page
     .getByRole("group", { name: "Day", exact: true })
     .getByRole("button", { name: /^(?!Mon)/ });

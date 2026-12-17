@@ -24,6 +24,7 @@ const MIGRATIONS = [
   "0000_foundation.sql",
   "0001_clients_auth.sql",
   "0003_booking.sql",
+  "0004_subscriptions.sql",
 ];
 
 // Minimal GoTrue-compatible auth shim: auth.uid() reads the uuid from the
@@ -170,6 +171,46 @@ describe("clients table RLS", () => {
         AND (NOT c.relrowsecurity OR EXISTS (
           SELECT 1 FROM pg_policies p WHERE p.tablename = c.relname))`;
     expect(open).toBe(0);
+  });
+
+  test("a client reads only its own subscriptions, and writes none", async () => {
+    await root.unsafe(
+      `GRANT SELECT, INSERT, UPDATE, DELETE ON subscriptions TO authenticated`,
+    );
+    await root`
+      INSERT INTO services (id, name, type, price_cents, sessions, minutes,
+        expiry_days, badge, description, live, sold_30d, booking)
+      VALUES ('online', 'Online', 'sub', 1, 0, 30, 0, '', '', true, 0, '{}')`;
+    await root`
+      INSERT INTO subscriptions (client_id, service_id, stripe_subscription_id,
+        stripe_customer_id, status)
+      SELECT id, 'online', 'sub_' || email, 'cus_' || email, 'active'
+      FROM clients`;
+    await root`
+      INSERT INTO subscriptions (service_id, stripe_subscription_id,
+        stripe_customer_id, status)
+      VALUES ('online', 'sub_unclaimed', 'cus_x', 'active')`;
+
+    await asUser(root, userA, async (tx) => {
+      const rows =
+        await tx`SELECT stripe_subscription_id AS id FROM subscriptions`;
+      expect(rows.map((row) => row.id)).toEqual(["sub_a@example.com"]);
+      const update = await tx`UPDATE subscriptions SET status = 'trialing'`;
+      const remove = await tx`DELETE FROM subscriptions`;
+      expect([update.count, remove.count]).toEqual([0, 0]);
+    });
+    await asUser(root, null, async (tx) => {
+      expect(await tx`SELECT id FROM subscriptions`).toHaveLength(0);
+    });
+    await expect(
+      asUser(root, userA, async (tx) => {
+        await tx`
+          INSERT INTO subscriptions (client_id, service_id,
+            stripe_subscription_id, stripe_customer_id, status)
+          SELECT id, 'online', 'sub_forged', 'cus_forged', 'active'
+          FROM clients`;
+      }),
+    ).rejects.toThrow(/row-level security/);
   });
 
   test("a client cannot update another client's row", async () => {

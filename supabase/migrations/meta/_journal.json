@@ -33,15 +33,22 @@
     {
       "idx": 4,
       "version": "7",
-      "when": 1797481311358,
-      "tag": "0004_drop_text_promo_codes",
+      "when": 1797481261279,
+      "tag": "0004_subscriptions",
       "breakpoints": true
     },
     {
       "idx": 5,
       "version": "7",
-      "when": 1797481312450,
-      "tag": "0005_pricing_promos",
+      "when": 1797481920009,
+      "tag": "0005_drop_text_promo_codes",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1797481921117,
+      "tag": "0006_pricing_promos",
       "breakpoints": true
     }
   ]
