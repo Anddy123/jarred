@@ -6,7 +6,8 @@ export interface BookingReceiptProps {
   serviceName: string;
   when: string;
   where: string;
-  amountPaid: string;
+  /** Null for a session booked with credit already paid for. */
+  amountPaid: string | null;
   cancellationHours: number;
   /** False when the time was gone by the time the payment arrived. */
   slotKept: boolean;
@@ -52,7 +53,7 @@ export function BookingReceipt({
                 ["Where", where],
               ] as [string, string][])
             : []),
-          ["Paid", amountPaid],
+          ...(amountPaid ? ([["Paid", amountPaid]] as [string, string][]) : []),
         ]}
       />
       <EmailButton href={signInUrl ?? loginUrl}>

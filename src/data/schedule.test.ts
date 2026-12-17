@@ -2,7 +2,6 @@ import { describe, expect, test } from "vitest";
 import {
   buildBookingDays,
   isSlotOpen,
-  nextWeekday,
   parseScheduleRules,
   type CalendarInput,
 } from "./schedule";
@@ -158,9 +157,4 @@ test("the admin's rule labels become engine numbers", () => {
   );
   expect(parseScheduleRules(noBuffer).bufferMinutes).toBe(0);
   expect(() => parseScheduleRules([])).toThrow(/Minimum notice/);
-});
-
-test("nextWeekday skips today", () => {
-  expect(nextWeekday(lateWednesday, 4)).toBe("Thu, Dec 17");
-  expect(nextWeekday(lateWednesday, 3)).toBe("Wed, Dec 23");
 });

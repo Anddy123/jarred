@@ -80,7 +80,11 @@ export function ConfirmationStep({ view }: { view: ConfirmationView }) {
   );
 }
 
-function Booked({ view }: { view: Confirmation }) {
+export function Booked({
+  view,
+}: {
+  view: Omit<Confirmation, "status" | "amountCents">;
+}) {
   return (
     <div className="border border-accent p-[clamp(28px,5vw,56px)]">
       <div className="pop flex size-[56px] items-center justify-center rounded-full bg-accent">

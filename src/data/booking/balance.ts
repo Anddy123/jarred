@@ -32,6 +32,7 @@ async function readBalances(
       clientId: purchases.clientId,
       serviceId: purchases.serviceId,
       serviceName: services.name,
+      minutes: services.minutes,
       status: purchases.status,
       sessions: purchases.sessions,
       expiresAt: purchases.expiresAt,
@@ -44,9 +45,9 @@ async function readBalances(
     .where(where)
     .groupBy(purchases.id, services.id)
     .orderBy(purchases.createdAt);
-  return rows.map(({ used, ...purchase }) => ({
+  return rows.map((purchase) => ({
     ...purchase,
-    remaining: remainingSessions(purchase, used, now),
+    remaining: remainingSessions(purchase, purchase.used, now),
   }));
 }
 

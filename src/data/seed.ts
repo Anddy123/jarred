@@ -209,11 +209,7 @@ export const testimonials: Testimonial[] = ["1", "2", "3"].map((id) => ({
   photoUrl: null,
 }));
 
-export const portal: Omit<PortalToday, "nextSession"> & {
-  nextSession: { weekday: number; detail: string };
-} = {
-  clientName: "[Name]",
-  initials: "JS",
+export const portal: PortalToday = {
   week: "Week 3 of 12",
   weekDays: [
     { day: "M", status: "done" },
@@ -262,7 +258,6 @@ export const portal: Omit<PortalToday, "nextSession"> & {
       },
     ],
   },
-  nextSession: { weekday: 4, detail: "5:30 AM · In-person" },
 };
 
 const split = [

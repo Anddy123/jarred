@@ -12,7 +12,7 @@ import {
 import { CACHE_TAGS } from "./cache-tags";
 import { CONTENT_LIMITS } from "./content-input";
 import { readCalendar } from "./booking/calendar";
-import { buildBookingDays, nextWeekday, parseScheduleRules } from "./schedule";
+import { buildBookingDays, parseScheduleRules } from "./schedule";
 import * as seed from "./seed";
 import type {
   Availability,
@@ -140,19 +140,11 @@ export async function getNextOpenSlot(): Promise<string | null> {
   return null;
 }
 
-// Demo data until #5 (next session) and the programming tickets replace it. The
-// pack balance is real: see booking/balance.ts.
+// Demo programming until its own ticket. Everything else on the portal is real.
 export async function getPortalToday(): Promise<PortalToday> {
   "use cache";
   cacheLife("minutes");
-  const { nextSession, ...rest } = seed.portal;
-  return {
-    ...rest,
-    nextSession: {
-      date: nextWeekday(new Date(), nextSession.weekday),
-      detail: nextSession.detail,
-    },
-  };
+  return seed.portal;
 }
 
 export async function getContentSections(): Promise<ContentSection[]> {

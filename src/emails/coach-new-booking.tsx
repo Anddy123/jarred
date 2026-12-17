@@ -4,7 +4,8 @@ export interface CoachNewBookingProps {
   brand: string;
   serviceName: string;
   when: string;
-  amountPaid: string;
+  /** Null for a session booked with credit already paid for. */
+  amountPaid: string | null;
   slotKept: boolean;
   client: {
     name: string;
@@ -40,11 +41,14 @@ export function CoachNewBooking({
         rows={[
           ["Service", serviceName],
           [slotKept ? "When" : "Asked for", when],
-          ["Paid", amountPaid],
+          ...(amountPaid ? ([["Paid", amountPaid]] as [string, string][]) : []),
           ["Client", client.name],
           ["Email", client.email],
           ["Phone", client.phone],
-          ["Goal", client.goal],
+          // Only the public booking form asks for a goal.
+          ...(client.goal
+            ? ([["Goal", client.goal]] as [string, string][])
+            : []),
           ["Notes", client.notes || "None"],
         ]}
       />

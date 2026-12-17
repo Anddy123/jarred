@@ -149,9 +149,3 @@ export function formatSessionTime(startsAt: Date): {
   const local = new TZDate(startsAt, TIME_ZONE);
   return { day: format(local, "EEE, MMM d"), time: format(local, "h:mm a") };
 }
-
-export function nextWeekday(now: Date, weekday: number): string {
-  const today = new TZDate(now, TIME_ZONE);
-  const daysAhead = (weekday - today.getDay() + 7) % 7 || 7;
-  return format(addDays(today, daysAhead), "EEE, MMM d");
-}

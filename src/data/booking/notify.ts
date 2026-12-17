@@ -29,19 +29,36 @@ async function signInUrlFor(
   }
 }
 
-/**
- * Runs after a paid booking has committed: portal access, the client's receipt
- * and the coach's alert. One email failing doesn't stop the other.
- */
-export async function sendBookingPaid({
-  bookingId,
-  slotKept,
-  amountPaidCents,
-}: {
+interface BookingPaid {
   bookingId: string;
   slotKept: boolean;
   /** What Stripe charged, for a sale with no purchase row. */
   amountPaidCents: number;
+}
+
+/**
+ * Runs after a paid booking has committed: portal access, the client's receipt
+ * and the coach's alert. One email failing doesn't stop the other.
+ */
+export function sendBookingPaid(sale: BookingPaid): Promise<void> {
+  return sendBookingEmails(sale);
+}
+
+/** The same two emails for a session booked from the portal: nothing was paid. */
+export function sendSessionBooked(bookingId: string): Promise<void> {
+  return sendBookingEmails({
+    bookingId,
+    slotKept: true,
+    amountPaidCents: null,
+  });
+}
+
+async function sendBookingEmails({
+  bookingId,
+  slotKept,
+  amountPaidCents,
+}: Omit<BookingPaid, "amountPaidCents"> & {
+  amountPaidCents: number | null;
 }): Promise<void> {
   const db = getDb();
   const { bookings, services, purchases, siteContent } = schema;
@@ -61,16 +78,23 @@ export async function sendBookingPaid({
   const [[site], { rules }, signInUrl] = await Promise.all([
     db.select({ brand: siteContent.brand }).from(siteContent).limit(1),
     readSchedule(db, new Date()),
-    signInUrlFor(booking.clientId, booking.contactEmail),
+    // Someone booking from the portal already has their access.
+    amountPaidCents === null
+      ? null
+      : signInUrlFor(booking.clientId, booking.contactEmail),
   ]);
   const { day, time } = formatSessionTime(booking.startsAt);
-  const paid = formatPrice(row.paidCents ?? amountPaidCents);
   const subscription = service.type === "sub";
+  let amountPaid: string | null = null;
+  if (amountPaidCents !== null) {
+    amountPaid = formatPrice(row.paidCents ?? amountPaidCents);
+    if (subscription) amountPaid += " for the first month";
+  }
   const shared = {
     brand: site?.brand ?? "",
     serviceName: service.name,
     when: `${day} at ${time}`,
-    amountPaid: subscription ? `${paid} for the first month` : paid,
+    amountPaid,
     slotKept,
   };
 

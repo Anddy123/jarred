@@ -11,11 +11,9 @@ import { BookingSummary } from "./booking-summary";
 import { DetailsStep, goals, type BookingDetails } from "./details-step";
 import { ServiceStep } from "./service-step";
 import { TimeStep } from "./time-step";
+import { useTimeChoice } from "./use-time-choice";
 
 const formId = "booking-details";
-
-const firstOpenDay = (days: BookingDay[]) =>
-  days.find((item) => item.slots.some((slot) => !slot.taken)) ?? days[0];
 
 export function BookingFlow({
   brand,
@@ -38,8 +36,6 @@ export function BookingFlow({
   const [step, setStep] = useState(1);
   const [animated, setAnimated] = useState(false);
   const [serviceId, setServiceId] = useState(services[0].id);
-  const [pickedDayId, setPickedDayId] = useState<string | null>(null);
-  const [startsAt, setStartsAt] = useState<string | null>(null);
   const [paying, setPaying] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [details, setDetails] = useState<BookingDetails>({
@@ -52,11 +48,8 @@ export function BookingFlow({
   });
 
   const service = services.find((item) => item.id === serviceId) ?? services[0];
-  const days = daysByMinutes[service.minutes];
-  const day =
-    days.find((item) => item.id === pickedDayId) ?? firstOpenDay(days);
-  const slot = day.slots.find(
-    (item) => item.startsAt === startsAt && !item.taken,
+  const { day, slot, clearTime, timeStep } = useTimeChoice(
+    daysByMinutes[service.minutes],
   );
   const bookable = bookableIds.includes(service.id);
   const price =
@@ -97,7 +90,7 @@ export function BookingFlow({
       }
       if (result.slotTaken) {
         goTo(2);
-        setStartsAt(null);
+        clearTime();
         router.refresh();
       }
       setError(result.error);
@@ -138,19 +131,7 @@ export function BookingFlow({
           onSelect={setServiceId}
         />
       )}
-      {step === 2 && (
-        <TimeStep
-          days={days}
-          day={day}
-          startsAt={slot?.startsAt ?? null}
-          instagram={instagram}
-          onSelectDay={(id) => {
-            setPickedDayId(id);
-            setStartsAt(null);
-          }}
-          onSelectTime={setStartsAt}
-        />
-      )}
+      {step === 2 && <TimeStep {...timeStep} instagram={instagram} />}
       {step === 3 && (
         <DetailsStep
           formId={formId}
