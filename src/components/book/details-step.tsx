@@ -3,14 +3,10 @@ import { Field, FieldError, FieldLabel } from "@ui-sdk/react/field";
 import { Card } from "@/components/ui/card";
 import { SelectField, TextField } from "@/components/ui/field";
 import { MonoLabel } from "@/components/ui/mono-label";
+import { CONTACT_LIMITS, GOALS } from "@/data/booking/input";
 import { StaggerItem, StepHeading } from "./step-motion";
 
-export const goals = [
-  "Build strength",
-  "Lose fat",
-  "Move without pain",
-  "Sport performance",
-];
+export const goals: readonly string[] = GOALS;
 
 export interface BookingDetails {
   name: string;
@@ -52,6 +48,7 @@ export function DetailsStep({
           <TextField
             label="Full name"
             name="name"
+            maxLength={CONTACT_LIMITS.name}
             autoComplete="name"
             placeholder="Jordan Smith"
             required
@@ -63,6 +60,7 @@ export function DetailsStep({
           <TextField
             label="Email"
             name="email"
+            maxLength={CONTACT_LIMITS.email}
             type="email"
             autoComplete="email"
             placeholder="you@email.com"
@@ -75,6 +73,7 @@ export function DetailsStep({
           <TextField
             label="Phone"
             name="phone"
+            maxLength={CONTACT_LIMITS.phone}
             type="tel"
             autoComplete="tel"
             placeholder="(602) 555-0100"
@@ -95,6 +94,7 @@ export function DetailsStep({
       <TextField
         label="Injuries or anything I should know (optional)"
         name="notes"
+        maxLength={CONTACT_LIMITS.notes}
         placeholder="e.g. old knee injury, desk job"
         className="mt-[16px]"
         value={details.notes}
