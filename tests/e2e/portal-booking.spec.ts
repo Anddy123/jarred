@@ -49,7 +49,9 @@ test("a client books their last paid session without paying again", async ({
   await expect(page.getByRole("main")).toContainText(`${day} at ${time}`);
 
   await page.getByRole("link", { name: /Open your client portal/ }).click();
-  await expect(page.getByText("No sessions left")).toBeVisible();
+  await expect(
+    page.getByRole("main").getByText("No sessions left"),
+  ).toBeVisible();
   const upcoming = page.getByRole("region", { name: "Upcoming sessions" });
   await expect(upcoming.getByRole("listitem")).toHaveCount(1);
   await expect(upcoming).toContainText(`${day} · ${time}`);

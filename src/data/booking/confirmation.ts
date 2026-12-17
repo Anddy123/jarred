@@ -15,7 +15,7 @@ const sessionIdSchema = z
  * - processing: paid on Stripe, the webhook hasn't arrived yet
  * - confirmed: on the calendar
  * - slot-lost: paid, but the time was gone; the session is still owed
- * - closed: the checkout lapsed unpaid, or the booking was cancelled since
+ * - closed: the checkout lapsed unpaid, or the booking was cancelled or refunded since
  */
 export type ConfirmationStatus =
   "processing" | "confirmed" | "slot-lost" | "closed";
@@ -35,11 +35,13 @@ export interface Confirmation {
 function statusOf(row: {
   status: "pending" | "confirmed" | "cancelled";
   purchaseId: string | null;
+  purchaseStatus: "active" | "refunded" | null;
   subscriptionId: string | null;
   holdExpiresAt: Date | null;
 }): ConfirmationStatus {
   if (row.status === "pending") return "processing";
   if (row.status === "confirmed") return "confirmed";
+  if (row.purchaseStatus === "refunded") return "closed"; // Nothing is owed.
   // Confirming clears the hold, so a paid booking that still has one never was.
   const paid = row.purchaseId ?? row.subscriptionId;
   return paid && row.holdExpiresAt ? "slot-lost" : "closed";
@@ -60,6 +62,7 @@ export async function getConfirmation(
       id: bookings.id,
       status: bookings.status,
       purchaseId: bookings.purchaseId,
+      purchaseStatus: purchases.status,
       subscriptionId: subscriptions.id,
       holdExpiresAt: bookings.holdExpiresAt,
       startsAt: bookings.startsAt,
