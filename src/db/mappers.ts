@@ -74,7 +74,6 @@ export function rowToSiteContent(row: SiteContentRow): SiteContent {
     gymArea: row.gymArea,
     instagram: row.instagram,
     location: row.location,
-    cancellationHours: row.cancellationHours,
     cancellationPolicy: row.cancellationPolicy,
     faqs: row.faqs,
   };
@@ -91,7 +90,6 @@ export function toSiteContentRow(content: SiteContent): SiteContentRow {
     gymArea: content.gymArea,
     instagram: content.instagram,
     location: content.location,
-    cancellationHours: content.cancellationHours,
     cancellationPolicy: content.cancellationPolicy,
     faqs: content.faqs,
     published: true,

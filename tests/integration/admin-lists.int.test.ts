@@ -58,6 +58,7 @@ describe("upcoming bookings", () => {
       funding: "pack",
       goal: "Lose fat",
       notes: "Bad knee",
+      startsAt: "2027-01-11T06:30:00.000Z",
     });
     expect(rows.map((row) => row.funding)).toEqual(["pack", "single", "none"]);
   });

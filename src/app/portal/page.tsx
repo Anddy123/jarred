@@ -10,9 +10,18 @@ import { WorkoutCard } from "@/components/portal/workout-card";
 import { MonoLabel } from "@/components/ui/mono-label";
 import { requireClient } from "@/lib/auth/session";
 import { getClientBalance } from "@/data/booking/balance";
+import {
+  canClientReschedule,
+  cancelOutcome,
+} from "@/data/booking/cancel-window";
 import { listUpcomingSessions } from "@/data/booking/sessions";
 import { getClientByUserId } from "@/data/clients";
-import { getPortalToday } from "@/data/queries";
+import { fillCancellationHours } from "@/data/policy-copy";
+import {
+  getCancellationHours,
+  getPortalToday,
+  getSiteContent,
+} from "@/data/queries";
 import { hasProgrammingAccess } from "@/data/subscription-access";
 import { getClientSubscription } from "@/data/subscriptions";
 import { firstName, initials } from "@/lib/person-name";
@@ -31,17 +40,32 @@ export default async function PortalPage() {
   // Authenticated clients only; signed-out visitors are redirected to /login.
   const user = await requireClient();
   const now = new Date();
-  const [today, client] = await Promise.all([
+  const [today, client, lateCancelHours, site] = await Promise.all([
     getPortalToday(),
     getClientByUserId(user.id),
+    getCancellationHours(),
+    getSiteContent(),
   ]);
-  const [balance, upcoming, subscription] = client
+  const [balance, booked, subscription] = client
     ? await Promise.all([
         getClientBalance(client.id, now),
         listUpcomingSessions(client.id, now),
         getClientSubscription(client.id, now),
       ])
     : [null, [], null];
+  // What cancelling or moving would do now. The server decides again on submit.
+  const upcoming = booked.map((session) => {
+    const startsAt = new Date(session.startsAt);
+    return {
+      ...session,
+      outcome: cancelOutcome(
+        { startsAt, paid: session.paid },
+        now,
+        lateCancelHours,
+      ),
+      canReschedule: canClientReschedule(startsAt, now, lateCancelHours),
+    };
+  });
   const [next] = upcoming;
   const name = firstName(client?.name ?? null);
   const hasProgramming = hasProgrammingAccess(subscription, now);
@@ -81,8 +105,18 @@ export default async function PortalPage() {
         <div className="mt-[16px] grid grid-cols-2 gap-[12px]">
           <InfoCard
             label="Next session"
-            linkText={next ? "Book another" : "Book a session"}
-            href="/portal/book"
+            linkText={
+              next?.canReschedule
+                ? "Reschedule"
+                : next
+                  ? "Book another"
+                  : "Book a session"
+            }
+            href={
+              next?.canReschedule
+                ? `/portal/sessions/${next.id}/reschedule`
+                : "/portal/book"
+            }
           >
             <div className="mt-[8px] text-[16px] font-bold">
               {next ? next.dayLabel : "Nothing booked"}
@@ -116,7 +150,14 @@ export default async function PortalPage() {
             </InfoCard>
           )}
         </div>
-        {next && <UpcomingSessions sessions={upcoming} />}
+        <UpcomingSessions
+          sessions={upcoming}
+          lateCancelHours={lateCancelHours}
+          policy={fillCancellationHours(
+            site.cancellationPolicy,
+            lateCancelHours,
+          )}
+        />
         {subscription?.live && <SubscriptionCard subscription={subscription} />}
       </main>
       <PortalNav current="Today" />

@@ -3,7 +3,7 @@
 import { useRef, useState } from "react";
 import { ContactLinks } from "@/components/admin/contact-links";
 import { cellClass, DataTable } from "@/components/admin/pricing/data-table";
-import { Button } from "@/components/ui/button";
+import { Button, ButtonLink } from "@/components/ui/button";
 import { MonoLabel } from "@/components/ui/mono-label";
 import type { UpcomingBooking } from "@/data/admin-bookings";
 import { cn } from "@/lib/utils";
@@ -103,15 +103,25 @@ export function BookingsTable({ bookings }: { bookings: UpcomingBooking[] }) {
                     In progress
                   </MonoLabel>
                 ) : (
-                  <Button
-                    variant="secondary"
-                    size="sm"
-                    aria-haspopup="dialog"
-                    aria-label={`Cancel ${booking.name}, ${booking.day} at ${booking.time}`}
-                    onClick={(event) => ask(booking, event.currentTarget)}
-                  >
-                    Cancel
-                  </Button>
+                  <div className="flex flex-wrap gap-[8px]">
+                    <ButtonLink
+                      href={`/admin/bookings/${booking.id}/move`}
+                      variant="secondary"
+                      size="sm"
+                      aria-label={`Move ${booking.name}, ${booking.day} at ${booking.time}`}
+                    >
+                      Move
+                    </ButtonLink>
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      aria-haspopup="dialog"
+                      aria-label={`Cancel ${booking.name}, ${booking.day} at ${booking.time}`}
+                      onClick={(event) => ask(booking, event.currentTarget)}
+                    >
+                      Cancel
+                    </Button>
+                  </div>
                 )}
               </td>
             </tr>

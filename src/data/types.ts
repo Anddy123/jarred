@@ -72,7 +72,6 @@ export interface SiteContent {
   gymArea: string;
   instagram: string;
   location: string;
-  cancellationHours: number;
   cancellationPolicy: string;
   faqs: Faq[];
 }

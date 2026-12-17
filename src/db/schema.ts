@@ -112,7 +112,6 @@ export const siteContent = pgTable(
     gymArea: text("gym_area").notNull(),
     instagram: text("instagram").notNull(),
     location: text("location").notNull(),
-    cancellationHours: integer("cancellation_hours").notNull(),
     cancellationPolicy: text("cancellation_policy").notNull(),
     faqs: jsonb("faqs").$type<Faq[]>().notNull(),
     published: boolean("published").notNull().default(true),
