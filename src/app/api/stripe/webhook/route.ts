@@ -1,5 +1,5 @@
 import { revalidateTag } from "next/cache";
-import { after } from "next/server";
+import { afterResponse } from "@/lib/after-response";
 import type Stripe from "stripe";
 import { processStripeEvent } from "@/data/booking/webhook";
 import { CACHE_TAGS } from "@/data/cache-tags";
@@ -28,13 +28,7 @@ export async function POST(request: Request): Promise<Response> {
   if (handled) revalidateTag(CACHE_TAGS.availability, { expire: 0 });
 
   for (const task of afterCommit) {
-    after(async () => {
-      try {
-        await task();
-      } catch (error) {
-        console.error("[stripe] follow-up failed for", event.id, error);
-      }
-    });
+    afterResponse(task, `[stripe] follow-up failed for ${event.id}`);
   }
   return new Response(null, { status: 200 });
 }

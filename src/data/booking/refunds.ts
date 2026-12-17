@@ -181,7 +181,8 @@ export async function applyRefund(
   const subscribed = await findSubscription(tx, idOf(charge.customer));
   if (subscribed) {
     // One month's refund may be goodwill, and cancelling the subscription is
-    // what ends access, so that stays the coach's call.
+    // what ends access (at the end of the paid period), so that stays the
+    // coach's call.
     return [
       () =>
         sendSubscriptionRefundAlert({

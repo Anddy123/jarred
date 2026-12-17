@@ -15,11 +15,18 @@ vi.mock("next/link", () => ({
   },
 }));
 
-const text = (services: Service[]) =>
+const text = (
+  services: Service[],
+  note = "Packs expire {days} days after purchase",
+) =>
   renderToStaticMarkup(
     <>
       <TrainingOptions services={services} gymName="North Gym" />
-      <PricingSection services={services} cancellationHours={24} />
+      <PricingSection
+        services={services}
+        cancellationHours={24}
+        packExpiryNote={note}
+      />
     </>,
   )
     .replace(/<[^>]+>/g, " ")
@@ -56,11 +63,21 @@ test("edited lengths and expiries are stated correctly", () => {
   );
 });
 
+test("the coach's pack expiry note is the fine print", () => {
+  expect(
+    text(only("pack-8"), "Unused sessions lapse after {days} days"),
+  ).toContain("Unused sessions lapse after 60 days");
+});
+
 test("with nothing on sale both sections say so and keep their anchors", () => {
   const html = renderToStaticMarkup(
     <>
       <TrainingOptions services={[]} gymName="North Gym" />
-      <PricingSection services={[]} cancellationHours={24} />
+      <PricingSection
+        services={[]}
+        cancellationHours={24}
+        packExpiryNote="Packs expire {days} days after purchase"
+      />
     </>,
   );
   expect(html).toContain('id="train"');

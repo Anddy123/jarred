@@ -26,6 +26,7 @@ export interface StubSubscription {
   status: string;
   cancel_at: number | null;
   cancel_at_period_end: boolean;
+  cancellation_details: { reason: string | null };
   metadata: Record<string, string>;
   items: {
     data: { current_period_start: number; current_period_end: number }[];
@@ -176,6 +177,7 @@ export async function startStripeStub({
       status: "active",
       cancel_at: null,
       cancel_at_period_end: false,
+      cancellation_details: { reason: null },
       metadata: fieldsUnder(form, "subscription_data[metadata]"),
       items: {
         data: [
@@ -329,6 +331,9 @@ export async function startStripeStub({
         for (const subscription of subscriptions.values()) {
           if (subscription.customer !== billing.customer) continue;
           subscription.status = "canceled";
+          subscription.cancellation_details = {
+            reason: "cancellation_requested",
+          };
           await sendWebhook("customer.subscription.deleted", subscription);
         }
         response.writeHead(303, { location: billing.return_url });

@@ -19,7 +19,7 @@ import { hasProgrammingAccess } from "@/data/subscription-access";
 import { getClientSubscription } from "@/data/subscriptions";
 import { getDb, schema } from "@/db";
 import type { Email } from "@/lib/email";
-import { createAdminClient } from "@/lib/supabase/admin";
+import { getSupabaseAdmin } from "@/lib/supabase/admin";
 import {
   startStripeStub,
   type StripeStub,
@@ -88,7 +88,7 @@ afterAll(async () => {
   await clear();
   await stripe.close();
   delete process.env.STRIPE_API_BASE_URL;
-  const admin = createAdminClient().auth.admin;
+  const admin = getSupabaseAdmin().auth.admin;
   for (const client of await getDb().select().from(clients)) {
     if (client.userId && emails.includes(client.email)) {
       await admin.deleteUser(client.userId);
@@ -174,6 +174,11 @@ async function clientByEmail(email: string) {
 async function hasAccess(email: string, now = new Date()) {
   const client = await clientByEmail(email);
   return hasProgrammingAccess(await getClientSubscription(client.id, now), now);
+}
+
+async function statusOf(email: string) {
+  const client = await clientByEmail(email);
+  return (await getClientSubscription(client.id))?.status;
 }
 
 const seconds = (offset = 0) => Math.floor(Date.now() / 1000) + offset;
@@ -292,7 +297,7 @@ describe("a paid subscription", () => {
     subscription.status = "canceled";
     await announce("deleted", subscription);
     await completeCheckout(sessionId);
-    expect(await hasAccess(email)).toBe(false);
+    expect(await statusOf(email)).toBe("canceled");
   });
 
   test("two success events for one sale send one set of emails", async () => {
@@ -393,6 +398,10 @@ describe("following Stripe", () => {
       expect(await hasAccess(email, inNewPeriod)).toBe(false);
 
       subscription.status = gaveUp;
+      // What Stripe sets when its retries end in cancelling.
+      if (gaveUp === "canceled") {
+        subscription.cancellation_details = { reason: "payment_failed" };
+      }
       await announce(
         gaveUp === "canceled" ? "deleted" : "updated",
         subscription,
@@ -413,7 +422,7 @@ describe("following Stripe", () => {
     subscription.status = "canceled";
     await announce("deleted", subscription, seconds(60));
     await announce("updated", stale, seconds(30));
-    expect(await hasAccess(email)).toBe(false);
+    expect(await statusOf(email)).toBe("canceled");
   });
 
   test("within one second, the event that comes first in life loses", async () => {
@@ -430,7 +439,18 @@ describe("following Stripe", () => {
       second + 1,
     );
     await announce("updated", subscription, second + 1);
-    expect(await hasAccess(email)).toBe(false);
+    expect(await statusOf(email)).toBe("canceled");
+  });
+
+  test("cancelled at once, programming lasts to the end of the paid period", async () => {
+    const { email, subscription } = await subscribe();
+    const [item] = subscription.items.data;
+    subscription.status = "canceled";
+    subscription.cancellation_details = { reason: "cancellation_requested" };
+    await announce("deleted", subscription, seconds(5));
+    expect(await hasAccess(email)).toBe(true);
+    const periodEnd = new Date(item.current_period_end * 1000);
+    expect(await hasAccess(email, periodEnd)).toBe(false);
   });
 
   test("subscriptions this site didn't sell are acknowledged and ignored", async () => {

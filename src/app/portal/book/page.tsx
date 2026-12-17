@@ -12,7 +12,7 @@ import {
   whyNoCredit,
   type CreditDay,
 } from "@/data/booking/credit-rules";
-import { getClientByUserId } from "@/data/clients";
+import { clientForSessionUser } from "@/data/clients";
 import {
   getBookingDays,
   getCancellationHours,
@@ -73,7 +73,7 @@ async function readView(clientId: string | undefined): Promise<View> {
 
 export default async function PortalBookPage() {
   const user = await requireClient();
-  const client = await getClientByUserId(user.id);
+  const client = await clientForSessionUser(user);
   const [{ remaining, days, blocked, note }, site, cancellationHours] =
     await Promise.all([
       readView(client?.id),

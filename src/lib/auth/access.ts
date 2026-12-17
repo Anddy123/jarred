@@ -35,7 +35,7 @@ function isUnder(path: string, prefix: string): boolean {
 /**
  * Decide whether a request to `path` is allowed for the given user.
  * - /admin/*  → owner only; signed-out → /login, wrong user → /portal.
- * - /portal/* → any authenticated user; signed-out → /login.
+ * - /portal/* → any authenticated client; signed-out → /login, owner → /admin.
  * - anything else → always allowed.
  */
 export function decideAccess({
@@ -53,6 +53,10 @@ export function decideAccess({
 
   if (isUnder(path, PORTAL_PREFIX)) {
     if (!email) return { allow: false, redirectTo: LOGIN_PATH };
+    // The coach is config, not a client: their home is the admin area.
+    if (isOwnerEmail(email, ownerEmail)) {
+      return { allow: false, redirectTo: ADMIN_PREFIX };
+    }
     return { allow: true };
   }
 

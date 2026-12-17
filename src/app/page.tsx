@@ -76,6 +76,7 @@ export default async function Home() {
               <PricingSection
                 services={services}
                 cancellationHours={cancellationHours}
+                packExpiryNote={site.packExpiryNote}
               />
             )}
           </LiveServices>

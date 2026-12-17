@@ -9,6 +9,7 @@ import {
   LOGIN_PATH,
   PORTAL_PREFIX,
 } from "./access";
+import { ownerEmail } from "./owner-email";
 
 export interface SessionUser {
   id: string;
@@ -28,18 +29,20 @@ export async function getSessionUser(): Promise<SessionUser | null> {
   return {
     id: user.id,
     email: user.email ?? null,
-    isOwner: isOwnerEmail(user.email, process.env.OWNER_EMAIL),
+    isOwner: isOwnerEmail(user.email, ownerEmail()),
   };
 }
 
 /**
- * Require an authenticated user (any client) or redirect to login.
+ * Require an authenticated client: signed-out → login, the owner → admin.
  * Use at the top of /portal server components/actions — defense in depth, since
  * the proxy matcher can be bypassed by raw POSTs to actions (see 02).
  */
 export async function requireClient(): Promise<SessionUser> {
   const user = await getSessionUser();
   if (!user) redirect(LOGIN_PATH);
+  // The coach is config, not a client: their home is the admin area.
+  if (user.isOwner) redirect(ADMIN_PREFIX);
   return user;
 }
 

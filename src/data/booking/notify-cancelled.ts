@@ -1,14 +1,14 @@
 import "server-only";
-import { eq } from "drizzle-orm";
 import { createElement } from "react";
-import { getDb, schema } from "@/db";
 import { BookingCancelled } from "@/emails/booking-cancelled";
 import { CoachSessionChanged } from "@/emails/coach-session-changed";
 import { PORTAL_PREFIX } from "@/lib/auth/access";
+import { ownerEmail } from "@/lib/auth/owner-email";
 import { sendEmail } from "@/lib/email";
 import { siteUrl } from "@/lib/site-url";
-import { formatSessionTime } from "../schedule";
+import { formatSessionLabel, formatSessionTime } from "../schedule";
 import { isBeforeExpiry } from "./balance-rules";
+import { clientContact, loadBookingForEmail } from "./notify-shared";
 
 /**
  * Tells the client their session was cancelled, and the coach too when the
@@ -20,22 +20,10 @@ export async function sendBookingCancelled(
   now = new Date(),
   by: "coach" | "client" = "coach",
 ): Promise<void> {
-  const db = getDb();
-  const { bookings, services, purchases, siteContent } = schema;
-  const [[row], [site]] = await Promise.all([
-    db
-      .select({ booking: bookings, service: services, purchase: purchases })
-      .from(bookings)
-      .innerJoin(services, eq(bookings.serviceId, services.id))
-      .leftJoin(purchases, eq(bookings.purchaseId, purchases.id))
-      .where(eq(bookings.id, bookingId)),
-    db.select({ brand: siteContent.brand }).from(siteContent).limit(1),
-  ]);
-  if (!row) throw new Error(`Booking ${bookingId} not found`);
-  const { booking, service, purchase } = row;
+  const { booking, service, purchase, brand } =
+    await loadBookingForEmail(bookingId);
 
-  const { day, time } = formatSessionTime(booking.startsAt);
-  const when = `${day} at ${time}`;
+  const when = formatSessionLabel(booking.startsAt);
   const spendable =
     purchase?.status === "active" && isBeforeExpiry(purchase.expiresAt, now);
   const credit = booking.creditConsumed
@@ -43,9 +31,7 @@ export async function sendBookingCancelled(
     : spendable
       ? "returned"
       : "none";
-  const brand = site?.brand ?? "";
-
-  const coach = process.env.OWNER_EMAIL;
+  const coach = ownerEmail();
   const toCoach =
     by === "client" && coach
       ? sendEmail({
@@ -55,11 +41,7 @@ export async function sendBookingCancelled(
           react: createElement(CoachSessionChanged, {
             brand,
             serviceName: service.name,
-            client: {
-              name: booking.contactName,
-              email: booking.contactEmail,
-              phone: booking.contactPhone,
-            },
+            client: clientContact(booking),
             change: { kind: "cancelled", when, credit },
           }),
           idempotencyKey: `coach-cancelled-${booking.id}`,
@@ -72,7 +54,7 @@ export async function sendBookingCancelled(
     toCoach,
     sendEmail({
       to: booking.contactEmail,
-      replyTo: coach,
+      replyTo: coach ?? undefined,
       subject: `Cancelled: ${service.name}, ${when}`,
       react: createElement(BookingCancelled, {
         brand,

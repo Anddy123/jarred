@@ -2,6 +2,7 @@ import { ButtonLink } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { MonoLabel } from "@/components/ui/mono-label";
 import { SectionHeading } from "@/components/ui/section-heading";
+import { fillPackExpiry } from "@/data/policy-copy";
 import type { Service } from "@/data/types";
 import { formatPrice, perSessionCents } from "@/lib/format";
 
@@ -47,16 +48,13 @@ function PricingCard({ service }: { service: Service }) {
   );
 }
 
-function packExpiry(services: Service[]): string | null {
-  const days = services
-    .filter(({ type }) => type === "pack" || type === "group")
-    .map((service) => service.expiryDays)
-    .filter((expiry) => expiry > 0);
-  if (days.length === 0) return null;
-  const shortest = Math.min(...days);
-  const longest = Math.max(...days);
-  const range = shortest === longest ? shortest : `${shortest}–${longest}`;
-  return `Packs expire ${range} days after purchase`;
+function packExpiry(services: Service[], note: string): string | null {
+  return fillPackExpiry(
+    note,
+    services
+      .filter(({ type }) => type === "pack" || type === "group")
+      .map((service) => service.expiryDays),
+  );
 }
 
 /** The coach can hide every priced service; the header still links here. */
@@ -75,13 +73,16 @@ function NoPrices({ bookable }: { bookable: boolean }) {
 export function PricingSection({
   services,
   cancellationHours,
+  packExpiryNote,
 }: {
   services: Service[];
   cancellationHours: number;
+  /** Coach-written; {days} becomes the packs' expiry. */
+  packExpiryNote: string;
 }) {
   const cards = services.filter((service) => service.pricing);
   const finePrint = [
-    packExpiry(cards),
+    packExpiry(cards, packExpiryNote),
     `${cancellationHours}-hour cancellation policy`,
     "Secure checkout by Stripe",
   ].filter(Boolean);

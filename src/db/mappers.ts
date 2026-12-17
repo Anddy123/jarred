@@ -75,6 +75,7 @@ export function rowToSiteContent(row: SiteContentRow): SiteContent {
     instagram: row.instagram,
     location: row.location,
     cancellationPolicy: row.cancellationPolicy,
+    packExpiryNote: row.packExpiryNote,
     faqs: row.faqs,
   };
 }
@@ -91,6 +92,7 @@ export function toSiteContentRow(content: SiteContent): SiteContentRow {
     instagram: content.instagram,
     location: content.location,
     cancellationPolicy: content.cancellationPolicy,
+    packExpiryNote: content.packExpiryNote,
     faqs: content.faqs,
     published: true,
   };

@@ -1,7 +1,7 @@
 "use server";
 
 import { updateTag } from "next/cache";
-import { after } from "next/server";
+import { afterResponse } from "@/lib/after-response";
 import { z } from "zod";
 import { NO_CREDIT } from "@/data/booking/credit-rules";
 import { sendSessionBooked } from "@/data/booking/notify";
@@ -11,7 +11,7 @@ import {
 } from "@/data/booking/portal-booking";
 import { getClientSession, type ClientSession } from "@/data/booking/sessions";
 import { CACHE_TAGS } from "@/data/cache-tags";
-import { getClientByUserId } from "@/data/clients";
+import { clientForSessionUser } from "@/data/clients";
 import { requireClient } from "@/lib/auth/session";
 
 // The time is all the browser gets to say. Who is booking comes from the
@@ -39,7 +39,7 @@ export async function bookSession(input: unknown): Promise<BookSessionResult> {
     return { ok: false, error: "Pick a time and try again." };
   }
 
-  const client = await getClientByUserId(user.id);
+  const client = await clientForSessionUser(user);
   if (!client) return { ok: false, error: REFUSALS["no-sessions"] };
 
   const result = await bookWithCredit(client, new Date(parsed.data.startsAt));
@@ -47,13 +47,10 @@ export async function bookSession(input: unknown): Promise<BookSessionResult> {
   const { bookingId } = result;
 
   updateTag(CACHE_TAGS.availability);
-  after(async () => {
-    try {
-      await sendSessionBooked(bookingId);
-    } catch (error) {
-      console.error("[portal] booking emails failed", error);
-    }
-  });
+  afterResponse(
+    () => sendSessionBooked(bookingId),
+    "[portal] booking emails failed",
+  );
 
   const booking = await getClientSession(client.id, bookingId);
   if (!booking) throw new Error(`Booking ${bookingId} not found`);

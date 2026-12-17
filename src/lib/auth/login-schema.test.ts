@@ -16,6 +16,14 @@ describe("emailSchema", () => {
     expect(emailSchema.safeParse({ email: "nope" }).success).toBe(false);
     expect(emailSchema.safeParse({}).success).toBe(false);
   });
+
+  test("rejects an overlong email and unknown keys", () => {
+    const long = `${"a".repeat(250)}@example.com`;
+    expect(emailSchema.safeParse({ email: long }).success).toBe(false);
+    expect(
+      emailSchema.safeParse({ email: "a@example.com", next: "/admin" }).success,
+    ).toBe(false);
+  });
 });
 
 describe("confirmRedirectTarget", () => {

@@ -107,3 +107,17 @@ export async function getClientByUserId(
     .limit(1);
   return row ?? null;
 }
+
+/**
+ * The signed-in user's client row, made (or matched by their verified email)
+ * if they somehow have none yet, so the portal never runs without one. Null
+ * only for a user with no email to match on.
+ */
+export async function clientForSessionUser(user: {
+  id: string;
+  email: string | null;
+}): Promise<ClientRecord | null> {
+  const linked = await getClientByUserId(user.id);
+  if (linked || !user.email) return linked;
+  return ensureClientForUser({ id: user.id, email: user.email });
+}

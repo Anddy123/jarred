@@ -58,8 +58,8 @@ const edits = parseContentInput({
   faqQuestion: "How soon will I see results?",
   faqAnswer: "Most clients notice changes within a month.",
   cancellationPolicy: "Cancel 24h ahead for a full credit.",
-  gymName: "North Gym",
-  gymArea: "Midtown",
+  packExpiryNote: "Sessions lapse {days} days after purchase",
+  gym: "North Gym, Midtown",
   instagram: "@caseytrains",
 });
 
@@ -84,6 +84,8 @@ describe("saveContent persists edits that the read seam serves", () => {
     expect(site.coach.credentials).toEqual(["CSCS", "Powerlifting"]);
     expect(site.faqs[0].question).toBe("How soon will I see results?");
     expect(site.gymName).toBe("North Gym");
+    expect(site.gymArea).toBe("Midtown");
+    expect(site.packExpiryNote).toBe("Sessions lapse {days} days after purchase");
     expect(site.instagram).toBe("@caseytrains");
     expect(site.cancellationPolicy).toBe("Cancel 24h ahead for a full credit.");
 

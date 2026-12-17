@@ -9,7 +9,7 @@ import {
   rowToTestimonial,
 } from "@/db/mappers";
 import { CACHE_TAGS } from "./cache-tags";
-import { CONTENT_LIMITS } from "./content-input";
+import { CONTENT_LIMITS, gymNameAndArea } from "./content-input";
 import { readCalendar } from "./booking/calendar";
 import { buildBookingDays, parseScheduleRules } from "./schedule";
 import * as seed from "./seed";
@@ -276,6 +276,13 @@ export async function getContentSections(): Promise<ContentSection[]> {
           max: CONTENT_LIMITS.cancellationPolicy,
           rows: 3,
         },
+        {
+          key: "packExpiryNote",
+          label: "Pack expiry note ({days} shows your pack expiry)",
+          value: site.packExpiryNote,
+          max: CONTENT_LIMITS.packExpiryNote,
+          rows: 2,
+        },
       ],
     },
     {
@@ -283,17 +290,10 @@ export async function getContentSections(): Promise<ContentSection[]> {
       kicker: "Get in touch",
       fields: [
         {
-          key: "gymName",
-          label: "Gym name",
-          value: site.gymName,
-          max: CONTENT_LIMITS.gymName,
-          rows: 1,
-        },
-        {
-          key: "gymArea",
-          label: "Area",
-          value: site.gymArea,
-          max: CONTENT_LIMITS.gymArea,
+          key: "gym",
+          label: "Gym name & area",
+          value: gymNameAndArea(site),
+          max: CONTENT_LIMITS.gym,
           rows: 1,
         },
         {

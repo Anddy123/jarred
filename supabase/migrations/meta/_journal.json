@@ -64,6 +64,13 @@
       "when": 1797484397438,
       "tag": "0008_drop_cancellation_hours",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1797497742663,
+      "tag": "0009_pack_expiry_note",
+      "breakpoints": true
     }
   ]
 }

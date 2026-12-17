@@ -1,7 +1,7 @@
 "use server";
 
 import { redirect } from "next/navigation";
-import { getClientByUserId } from "@/data/clients";
+import { clientForSessionUser } from "@/data/clients";
 import { getClientSubscription } from "@/data/subscriptions";
 import { requireClient } from "@/lib/auth/session";
 import { siteUrl } from "@/lib/site-url";
@@ -17,7 +17,7 @@ export interface BillingPortalState {
  */
 export async function openBillingPortal(): Promise<BillingPortalState> {
   const user = await requireClient();
-  const client = await getClientByUserId(user.id);
+  const client = await clientForSessionUser(user);
   const subscription = client && (await getClientSubscription(client.id));
   if (!subscription) {
     return { error: "There is no subscription on this account." };

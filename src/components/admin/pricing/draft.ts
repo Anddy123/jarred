@@ -1,6 +1,6 @@
 import type { ServiceInput } from "@/data/service-input";
 import type { Service, ServiceType } from "@/data/types";
-import { formatPrice, perSessionCents } from "@/lib/format";
+import { dollarsToCents, formatPrice, perSessionCents } from "@/lib/format";
 
 /** A service as the form edits it: number inputs stay strings so they can be empty. */
 export interface Draft {
@@ -60,7 +60,9 @@ export function newDraft(id: string): Draft {
   };
 }
 
-const priceCentsOf = (draft: Draft) => Math.round(Number(draft.price) * 100);
+// An empty price field reads as $0 while the coach is typing.
+const priceCentsOf = (draft: Draft) =>
+  draft.price === "" ? 0 : dollarsToCents(draft.price);
 
 /** What the form sends. The server checks every value. */
 export function toInput(draft: Draft): ServiceInput {

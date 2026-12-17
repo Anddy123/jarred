@@ -3,10 +3,11 @@ import { ADMIN_PREFIX, isOwnerEmail, PORTAL_PREFIX } from "./access";
 
 // Strict boundary schema for the magic-link request. Normalizes the email so
 // the owner check and Supabase both see a canonical value.
-export const emailSchema = z.object({
+export const emailSchema = z.strictObject({
   email: z
     .string()
     .trim()
+    .max(254)
     .toLowerCase()
     .pipe(z.email()),
 });

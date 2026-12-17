@@ -1,5 +1,5 @@
-import { expect, test } from "vitest";
-import { hasProgrammingAccess } from "./subscription-access";
+import { describe, expect, test } from "vitest";
+import { hasProgrammingAccess, paidThroughOf } from "./subscription-access";
 
 const now = new Date("2026-12-16T12:00:00Z");
 const later = new Date("2026-12-16T12:00:01Z");
@@ -34,8 +34,14 @@ test("a failed payment keeps access only for time already paid for", () => {
   expect(access("past_due", null)).toBe(false);
 });
 
+test("cancelled at once, access lasts to the end of the time already paid for", () => {
+  expect(access("canceled", later)).toBe(true);
+  expect(access("canceled", now)).toBe(false);
+  expect(access("canceled", earlier)).toBe(false);
+  expect(access("canceled", null)).toBe(false);
+});
+
 test.each([
-  "canceled",
   "unpaid",
   "incomplete",
   "incomplete_expired",
@@ -47,4 +53,30 @@ test.each([
 
 test("no subscription, no access", () => {
   expect(hasProgrammingAccess(null, now)).toBe(false);
+});
+
+describe("paidThroughOf", () => {
+  const start = new Date("2026-12-01T00:00:00Z");
+  const end = new Date("2027-01-01T00:00:00Z");
+  const paid = (status: string, cancellationReason: string | null = null) =>
+    paidThroughOf({ status, start, end, cancellationReason });
+
+  test("a paid period is paid for to its end", () => {
+    expect(paid("active")).toEqual(end);
+    expect(paid("trialing")).toEqual(end);
+  });
+
+  test("a period whose payment failed is paid for only up to its start", () => {
+    expect(paid("past_due")).toEqual(start);
+  });
+
+  test("cancelled on request, the period already paid for still counts", () => {
+    expect(paid("canceled", "cancellation_requested")).toEqual(end);
+    expect(paid("canceled")).toEqual(end);
+  });
+
+  test("cancelled because payment failed or was disputed, the period doesn't", () => {
+    expect(paid("canceled", "payment_failed")).toEqual(start);
+    expect(paid("canceled", "payment_disputed")).toEqual(start);
+  });
 });

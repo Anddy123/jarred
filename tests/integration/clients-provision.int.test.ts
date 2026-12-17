@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { beforeAll, describe, expect, test } from "vitest";
 import {
+  clientForSessionUser,
   ensureClientForUser,
   getClientByUserId,
   upsertClientForContact,
@@ -78,5 +79,37 @@ describe("ensureClientForUser", () => {
 
   test("returns null for an auth user with no client row", async () => {
     expect(await getClientByUserId(randomUUID())).toBeNull();
+  });
+});
+
+describe("clientForSessionUser", () => {
+  test("a signed-in user without a client row gets one, linked to them", async () => {
+    const userId = randomUUID();
+    expect(await getClientByUserId(userId)).toBeNull();
+
+    const client = await clientForSessionUser({
+      id: userId,
+      email: "No-Row@Example.com",
+    });
+    expect(client).toMatchObject({ userId, email: "no-row@example.com" });
+    expect((await getClientByUserId(userId))?.id).toBe(client?.id);
+  });
+
+  test("an existing row is returned as it is", async () => {
+    const userId = randomUUID();
+    const first = await ensureClientForUser({
+      id: userId,
+      email: "has-row@example.com",
+      name: "Has Row",
+    });
+    const again = await clientForSessionUser({
+      id: userId,
+      email: "has-row@example.com",
+    });
+    expect(again).toEqual(first);
+  });
+
+  test("without an email there is nothing to match, so no row", async () => {
+    expect(await clientForSessionUser({ id: randomUUID(), email: null })).toBeNull();
   });
 });

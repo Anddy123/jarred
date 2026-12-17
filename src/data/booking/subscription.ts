@@ -4,6 +4,7 @@ import type Stripe from "stripe";
 import { z } from "zod";
 import { schema, type Tx } from "@/db";
 import { liveSubscriptionsFor } from "../subscriptions";
+import { paidThroughOf } from "../subscription-access";
 import type { CheckoutHandler } from "./handlers";
 import { sendDoubleSubscriptionAlert } from "./payment-alerts";
 import type { AfterCommit } from "./webhook";
@@ -113,9 +114,12 @@ function stateOf(subscription: Stripe.Subscription) {
   return {
     status,
     currentPeriodEnd: toDate(end),
-    // Stripe starts the new period before collecting for it, so when that
-    // fails, what has been paid for is everything up to its start.
-    paidThrough: toDate(status === "past_due" ? start : end),
+    paidThrough: paidThroughOf({
+      status,
+      start: toDate(start),
+      end: toDate(end),
+      cancellationReason: subscription.cancellation_details?.reason ?? null,
+    }),
     // The Billing Portal may set a date instead of the flag.
     cancelAtPeriodEnd:
       subscription.cancel_at_period_end ||
