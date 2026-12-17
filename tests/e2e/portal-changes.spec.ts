@@ -69,7 +69,8 @@ test("a client moves a session, then cancels it and gets it back", async ({
   await expect(page.getByText("Reschedule · 8-session pack")).toBeVisible();
   const move = page.getByRole("button", { name: "Move session" });
   await expect(move).toBeDisabled();
-  const { day, time } = await pickTime(page, 0, testInfo);
+  // A week out, so it is well clear of the late-cancel window.
+  const { day, time } = await pickTime(page, 1, testInfo, { lastDay: true });
   await move.click();
   await expect(
     page.getByRole("heading", { name: "Session moved" }),

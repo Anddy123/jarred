@@ -98,7 +98,9 @@ async function save(page: Page) {
 test("a service the coach saves reaches the homepage and /book", async ({
   page,
 }, testInfo) => {
-  const name = `Express lift ${runId} ${testInfo.project.name} ${testInfo.repeatEachIndex}`;
+  // Unique per repeat too, so `--repeat-each` can run copies side by side.
+  const repeat = String(testInfo.repeatEachIndex).padStart(2, "0");
+  const name = `Express lift ${runId} ${testInfo.project.name} ${repeat}`;
   const form = page.getByRole("region", { name: "Edit service" });
   const status = form.getByRole("status");
   const onSale = async (path: string) => {
