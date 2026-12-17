@@ -19,7 +19,7 @@ import { hasProgrammingAccess } from "@/data/subscription-access";
 import { getClientSubscription } from "@/data/subscriptions";
 import { getDb, schema } from "@/db";
 import type { Email } from "@/lib/email";
-import { createAdminClient } from "@/lib/supabase/admin";
+import { getSupabaseAdmin } from "@/lib/supabase/admin";
 import {
   startStripeStub,
   type StripeStub,
@@ -88,7 +88,7 @@ afterAll(async () => {
   await clear();
   await stripe.close();
   delete process.env.STRIPE_API_BASE_URL;
-  const admin = createAdminClient().auth.admin;
+  const admin = getSupabaseAdmin().auth.admin;
   for (const client of await getDb().select().from(clients)) {
     if (client.userId && emails.includes(client.email)) {
       await admin.deleteUser(client.userId);

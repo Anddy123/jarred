@@ -1,7 +1,7 @@
 "use server";
 
 import { updateTag } from "next/cache";
-import { after } from "next/server";
+import { afterResponse } from "@/lib/after-response";
 import { z } from "zod";
 import type { CancelOutcome } from "@/data/booking/cancel-window";
 import { cancelOwnBooking } from "@/data/booking/client-cancel";
@@ -55,13 +55,10 @@ export async function cancelMySession(
 
   if (!result.alreadyCancelled) {
     updateTag(CACHE_TAGS.availability);
-    after(async () => {
-      try {
-        await sendBookingCancelled(bookingId, new Date(), "client");
-      } catch (error) {
-        console.error("[portal] cancellation email not sent", error);
-      }
-    });
+    afterResponse(
+      () => sendBookingCancelled(bookingId, new Date(), "client"),
+      "[portal] cancellation email not sent",
+    );
   }
   return {
     ok: true,
@@ -108,13 +105,10 @@ export async function rescheduleMySession(
   if (result.moved) {
     updateTag(CACHE_TAGS.availability);
     const { from } = result;
-    after(async () => {
-      try {
-        await sendBookingRescheduled(bookingId, from, "client");
-      } catch (error) {
-        console.error("[portal] reschedule emails failed", error);
-      }
-    });
+    afterResponse(
+      () => sendBookingRescheduled(bookingId, from, "client"),
+      "[portal] reschedule emails failed",
+    );
   }
   return { ok: true };
 }

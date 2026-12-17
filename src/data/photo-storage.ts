@@ -1,7 +1,7 @@
 import "server-only";
 import { randomUUID } from "node:crypto";
 import { processImage } from "@/lib/images";
-import { COACH_PHOTOS_BUCKET, getSupabaseAdmin } from "@/lib/supabase-admin";
+import { COACH_PHOTOS_BUCKET, getSupabaseAdmin } from "@/lib/supabase/admin";
 
 // Storage side of the photo-upload flow: re-encode (strip EXIF) then upload to
 // the public coach-photos bucket with the service-role client. Server-only;

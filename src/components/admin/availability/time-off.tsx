@@ -1,6 +1,7 @@
 "use client";
 
 import { Button } from "@/components/ui/button";
+import { AVAILABILITY_LIMITS } from "@/data/availability-write";
 import type { Availability } from "@/data/types";
 
 interface TimeOffProps {
@@ -55,6 +56,7 @@ export function TimeOff({ entries, onChange }: TimeOffProps) {
                 update(index, { reason: event.target.value })
               }
               placeholder="Reason"
+              maxLength={AVAILABILITY_LIMITS.reason}
               aria-label={`Time off reason ${index + 1}`}
               className="control w-auto flex-[1_1_120px] px-[12px] py-[8px] text-[15px] text-muted"
             />

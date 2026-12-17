@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath, updateTag } from "next/cache";
-import { after } from "next/server";
+import { afterResponse } from "@/lib/after-response";
 import { z } from "zod";
 import { cancelBooking, type CancelResult } from "@/data/booking/cancel";
 import { sendBookingCancelled } from "@/data/booking/notify-cancelled";
@@ -64,13 +64,10 @@ export async function cancelSession(
   revalidatePath("/admin/clients");
 
   if (!result.alreadyCancelled) {
-    after(async () => {
-      try {
-        await sendBookingCancelled(bookingId);
-      } catch (error) {
-        console.error("[booking] cancellation email not sent", error);
-      }
-    });
+    afterResponse(
+      () => sendBookingCancelled(bookingId),
+      "[booking] cancellation email not sent",
+    );
   }
   return { ok: true, alreadyCancelled: result.alreadyCancelled };
 }
@@ -121,13 +118,10 @@ export async function moveSession(input: unknown): Promise<MoveSessionResult> {
     updateTag(CACHE_TAGS.availability);
     revalidatePath("/admin/bookings");
     const { from } = result;
-    after(async () => {
-      try {
-        await sendBookingRescheduled(bookingId, from, "coach");
-      } catch (error) {
-        console.error("[admin] reschedule emails failed", error);
-      }
-    });
+    afterResponse(
+      () => sendBookingRescheduled(bookingId, from, "coach"),
+      "[admin] reschedule emails failed",
+    );
   }
   return { ok: true };
 }

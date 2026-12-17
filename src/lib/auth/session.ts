@@ -9,6 +9,7 @@ import {
   LOGIN_PATH,
   PORTAL_PREFIX,
 } from "./access";
+import { ownerEmail } from "./owner-email";
 
 export interface SessionUser {
   id: string;
@@ -28,7 +29,7 @@ export async function getSessionUser(): Promise<SessionUser | null> {
   return {
     id: user.id,
     email: user.email ?? null,
-    isOwner: isOwnerEmail(user.email, process.env.OWNER_EMAIL),
+    isOwner: isOwnerEmail(user.email, ownerEmail()),
   };
 }
 

@@ -1,18 +1,22 @@
 import "server-only";
-import { eq } from "drizzle-orm";
 import { createElement } from "react";
-import { getDb, schema } from "@/db";
+import { getDb } from "@/db";
 import { BookingReceipt } from "@/emails/booking-receipt";
 import { CoachNewBooking } from "@/emails/coach-new-booking";
 import { LOGIN_PATH } from "@/lib/auth/access";
 import { provisionSignIn } from "@/lib/auth/provision";
-import { buildCalendarFile } from "@/lib/calendar-file";
+import { requireOwnerEmail } from "@/lib/auth/owner-email";
 import { sendEmail } from "@/lib/email";
 import { formatPrice } from "@/lib/format";
 import { siteUrl } from "@/lib/site-url";
 import { linkClientToUser } from "../clients";
-import { formatSessionTime } from "../schedule";
+import { formatSessionLabel } from "../schedule";
 import { readSchedule } from "./calendar";
+import {
+  clientContact,
+  loadBookingForEmail,
+  sessionInvite,
+} from "./notify-shared";
 
 /** Portal access, if Supabase is reachable. The receipt goes out either way. */
 async function signInUrlFor(
@@ -60,45 +64,30 @@ async function sendBookingEmails({
 }: Omit<BookingPaid, "amountPaidCents"> & {
   amountPaidCents: number | null;
 }): Promise<void> {
-  const db = getDb();
-  const { bookings, services, purchases, siteContent } = schema;
-  const [row] = await db
-    .select({
-      booking: bookings,
-      service: services,
-      paidCents: purchases.amountPaidCents,
-    })
-    .from(bookings)
-    .innerJoin(services, eq(bookings.serviceId, services.id))
-    .leftJoin(purchases, eq(bookings.purchaseId, purchases.id))
-    .where(eq(bookings.id, bookingId));
-  if (!row) throw new Error(`Booking ${bookingId} not found`);
-  const { booking, service } = row;
+  const { booking, service, purchase, brand } =
+    await loadBookingForEmail(bookingId);
 
-  const [[site], { rules }, signInUrl] = await Promise.all([
-    db.select({ brand: siteContent.brand }).from(siteContent).limit(1),
-    readSchedule(db, new Date()),
+  const [{ rules }, signInUrl] = await Promise.all([
+    readSchedule(getDb(), new Date()),
     // Someone booking from the portal already has their access.
     amountPaidCents === null
       ? null
       : signInUrlFor(booking.clientId, booking.contactEmail),
   ]);
-  const { day, time } = formatSessionTime(booking.startsAt);
   const subscription = service.type === "sub";
   let amountPaid: string | null = null;
   if (amountPaidCents !== null) {
-    amountPaid = formatPrice(row.paidCents ?? amountPaidCents);
+    amountPaid = formatPrice(purchase?.amountPaidCents ?? amountPaidCents);
     if (subscription) amountPaid += " for the first month";
   }
   const shared = {
-    brand: site?.brand ?? "",
+    brand,
     serviceName: service.name,
-    when: `${day} at ${time}`,
+    when: formatSessionLabel(booking.startsAt),
     amountPaid,
     slotKept,
   };
 
-  const coach = process.env.OWNER_EMAIL;
   const results = await Promise.allSettled([
     sendEmail({
       to: booking.contactEmail,
@@ -114,45 +103,26 @@ async function sendBookingEmails({
         signInUrl,
         loginUrl: `${siteUrl()}${LOGIN_PATH}`,
       }),
-      attachments: slotKept
-        ? [
-            {
-              filename: "session.ics",
-              contentType: "text/calendar",
-              content: buildCalendarFile({
-                uid: booking.id,
-                title: service.name,
-                location: service.booking.where,
-                startsAt: booking.startsAt.toISOString(),
-                minutes:
-                  (booking.endsAt.getTime() - booking.startsAt.getTime()) /
-                  60_000,
-              }),
-            },
-          ]
-        : undefined,
+      attachments: slotKept ? [sessionInvite(booking, service)] : undefined,
       idempotencyKey: `receipt-${booking.id}`,
     }),
-    coach
-      ? sendEmail({
-          to: coach,
-          replyTo: booking.contactEmail,
-          subject: slotKept
-            ? `New booking: ${booking.contactName}, ${shared.when}`
-            : `Needs a new time: ${booking.contactName}`,
-          react: createElement(CoachNewBooking, {
-            ...shared,
-            client: {
-              name: booking.contactName,
-              email: booking.contactEmail,
-              phone: booking.contactPhone,
-              goal: booking.goal,
-              notes: booking.notes,
-            },
-          }),
-          idempotencyKey: `coach-${booking.id}`,
-        })
-      : Promise.reject(new Error("OWNER_EMAIL is not set")),
+    (async () =>
+      sendEmail({
+        to: requireOwnerEmail(),
+        replyTo: booking.contactEmail,
+        subject: slotKept
+          ? `New booking: ${booking.contactName}, ${shared.when}`
+          : `Needs a new time: ${booking.contactName}`,
+        react: createElement(CoachNewBooking, {
+          ...shared,
+          client: {
+            ...clientContact(booking),
+            goal: booking.goal,
+            notes: booking.notes,
+          },
+        }),
+        idempotencyKey: `coach-${booking.id}`,
+      }))(),
   ]);
   for (const result of results) {
     if (result.status === "rejected") {

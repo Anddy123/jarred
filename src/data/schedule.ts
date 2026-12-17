@@ -149,3 +149,9 @@ export function formatSessionTime(startsAt: Date): {
   const local = new TZDate(startsAt, TIME_ZONE);
   return { day: format(local, "EEE, MMM d"), time: format(local, "h:mm a") };
 }
+
+/** "Tue, Dec 15 at 6:00 AM" in the studio's time zone, as emails name a session. */
+export function formatSessionLabel(startsAt: Date): string {
+  const { day, time } = formatSessionTime(startsAt);
+  return `${day} at ${time}`;
+}

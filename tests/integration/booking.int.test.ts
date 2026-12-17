@@ -18,7 +18,7 @@ import { processStripeEvent } from "@/data/booking/webhook";
 import { getBookingDays } from "@/data/queries";
 import { getDb, schema } from "@/db";
 import type { Email } from "@/lib/email";
-import { createAdminClient } from "@/lib/supabase/admin";
+import { getSupabaseAdmin } from "@/lib/supabase/admin";
 import { startStripeStub, type StripeStub } from "../support/stripe-stub";
 
 // The whole path from "Pay" to a confirmed booking: the real Stripe SDK against
@@ -67,7 +67,7 @@ afterAll(async () => {
   await getDb().delete(purchases);
   await stripe.close();
   delete process.env.STRIPE_API_BASE_URL;
-  const admin = createAdminClient().auth.admin;
+  const admin = getSupabaseAdmin().auth.admin;
   for (const client of await getDb().select().from(clients)) {
     if (client.userId && emails.includes(client.email)) {
       await admin.deleteUser(client.userId);

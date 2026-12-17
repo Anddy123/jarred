@@ -31,3 +31,30 @@ test("editing the headline updates the preview and survives a tab switch", async
   await page.getByRole("button", { name: "Publish changes" }).click();
   await expect(page.getByText("Published", { exact: true })).toBeVisible();
 });
+
+test("the pack expiry note and gym field match the design and reach the site", async ({
+  page,
+}) => {
+  await page.goto("/admin/content");
+  await page.getByRole("tab", { name: "Contact" }).click();
+  await expect(page.getByLabel("Gym name & area", { exact: true })).toHaveValue(
+    "[Gym name], [Area]",
+  );
+
+  await page.getByRole("tab", { name: "Policies" }).click();
+  const note = page.getByLabel(/^Pack expiry note/);
+  await expect(note).toHaveValue("Packs expire {days} days after purchase");
+  await expect(async () => {
+    await note.fill("Packs lapse {days} days after purchase");
+    await expect(page.getByText("Draft · not published")).toBeVisible({
+      timeout: 500,
+    });
+  }).toPass();
+  await page.getByRole("button", { name: "Publish changes" }).click();
+  await expect(page.getByText("Published", { exact: true })).toBeVisible();
+
+  await page.goto("/");
+  await expect(
+    page.getByText(/Packs lapse 60 days after purchase/),
+  ).toBeVisible();
+});

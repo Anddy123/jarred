@@ -23,8 +23,8 @@ export const CONTENT_LIMITS = {
   faqQuestion: 80,
   faqAnswer: 300,
   cancellationPolicy: 300,
-  gymName: 40,
-  gymArea: 40,
+  packExpiryNote: 120,
+  gym: 60,
   instagram: 30,
 } as const;
 
@@ -49,7 +49,27 @@ const block = (max: number) =>
     .transform((value) => value.replace(/\r\n/g, "\n").trim())
     .pipe(z.string().min(1, "Required").max(max, `Keep this under ${max} characters`));
 
-const schema = z.object({
+// "Gym name & area" is one field, as designed: "Iron Yard, Arcadia, Phoenix".
+// The gym's name is the part before the first comma (the public site names the
+// gym on its own); the rest is the area.
+const gym = line(CONTENT_LIMITS.gym)
+  .transform((value) => {
+    const comma = value.indexOf(",");
+    if (comma === -1) return { gymName: value, gymArea: "" };
+    return {
+      gymName: value.slice(0, comma).trim(),
+      gymArea: value.slice(comma + 1).trim(),
+    };
+  })
+  .refine((parts) => parts.gymName.length > 0, "Start with the gym's name");
+
+/** The single "Gym name & area" value the editor shows. */
+export function gymNameAndArea(content: Pick<SiteContent, "gymName" | "gymArea">) {
+  return [content.gymName, content.gymArea].filter(Boolean).join(", ");
+}
+
+// Strict: a key the editor doesn't post is an error, not silently dropped.
+const schema = z.strictObject({
   heroHeadline: block(CONTENT_LIMITS.heroHeadline),
   heroSubheadline: block(CONTENT_LIMITS.heroSubheadline),
   heroCta: line(CONTENT_LIMITS.heroCta),
@@ -62,13 +82,18 @@ const schema = z.object({
   faqQuestion: line(CONTENT_LIMITS.faqQuestion),
   faqAnswer: block(CONTENT_LIMITS.faqAnswer),
   cancellationPolicy: block(CONTENT_LIMITS.cancellationPolicy),
-  gymName: line(CONTENT_LIMITS.gymName),
-  gymArea: line(CONTENT_LIMITS.gymArea),
+  packExpiryNote: block(CONTENT_LIMITS.packExpiryNote),
+  gym,
   instagram: line(CONTENT_LIMITS.instagram),
 });
 
-export type ContentEdits = Omit<z.infer<typeof schema>, "coachCredentials"> & {
+export type ContentEdits = Omit<
+  z.infer<typeof schema>,
+  "coachCredentials" | "gym"
+> & {
   coachCredentials: string[];
+  gymName: string;
+  gymArea: string;
 };
 
 export function parseContentInput(raw: unknown): ContentEdits {
@@ -82,9 +107,10 @@ export function parseContentInput(raw: unknown): ContentEdits {
     );
   }
 
-  const { coachCredentials, ...rest } = result.data;
+  const { coachCredentials, gym: gymParts, ...rest } = result.data;
   return {
     ...rest,
+    ...gymParts,
     coachCredentials: coachCredentials
       .split(",")
       .map((entry) => entry.trim())
@@ -119,6 +145,7 @@ export function applyContentEdits(
       gymArea: edits.gymArea,
       instagram: edits.instagram,
       cancellationPolicy: edits.cancellationPolicy,
+      packExpiryNote: edits.packExpiryNote,
       faqs: [
         { ...firstFaq, question: edits.faqQuestion, answer: edits.faqAnswer },
         ...restFaqs,

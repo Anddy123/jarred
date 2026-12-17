@@ -22,8 +22,8 @@ const validRaw = {
   faqQuestion: "Do I need to be fit to start?",
   faqAnswer: "No — the first session meets you where you are.",
   cancellationPolicy: "Cancel up to 24h before, no charge.",
-  gymName: "Iron Yard",
-  gymArea: "Arcadia",
+  packExpiryNote: "Packs expire {days} days after purchase",
+  gym: "Iron Yard, Arcadia, Phoenix",
   instagram: "@jordantrains",
 };
 
@@ -53,10 +53,38 @@ describe("parseContentInput", () => {
     expect(edits.instagram).toBe("@foo");
   });
 
-  test("ignores unknown extra keys instead of trusting them", () => {
-    const edits = parseContentInput({ ...validRaw, published: "false", id: "x" });
-    expect(edits).not.toHaveProperty("published");
-    expect(edits).not.toHaveProperty("id");
+  test("rejects unknown extra keys instead of trusting them", () => {
+    expect(() =>
+      parseContentInput({ ...validRaw, published: "false", id: "x" }),
+    ).toThrow(ContentValidationError);
+  });
+
+  test("caps the pack expiry note at 120 characters", () => {
+    expect(() =>
+      parseContentInput({ ...validRaw, packExpiryNote: "x".repeat(121) }),
+    ).toThrow(ContentValidationError);
+    expect(
+      parseContentInput({ ...validRaw, packExpiryNote: "x".repeat(120) })
+        .packExpiryNote,
+    ).toHaveLength(120);
+  });
+
+  test("gym name & area is one field: the name is before the first comma", () => {
+    const edits = parseContentInput(validRaw);
+    expect(edits.gymName).toBe("Iron Yard");
+    expect(edits.gymArea).toBe("Arcadia, Phoenix");
+    const nameOnly = parseContentInput({ ...validRaw, gym: "Iron Yard" });
+    expect(nameOnly.gymName).toBe("Iron Yard");
+    expect(nameOnly.gymArea).toBe("");
+  });
+
+  test("gym name & area is capped at 60 and needs a name", () => {
+    expect(() =>
+      parseContentInput({ ...validRaw, gym: "x".repeat(61) }),
+    ).toThrow(ContentValidationError);
+    expect(() => parseContentInput({ ...validRaw, gym: ", Arcadia" })).toThrow(
+      ContentValidationError,
+    );
   });
 });
 
@@ -79,6 +107,10 @@ describe("applyContentEdits", () => {
     ]);
     expect(content.faqs[0].question).toBe("Do I need to be fit to start?");
     expect(content.gymName).toBe("Iron Yard");
+    expect(content.gymArea).toBe("Arcadia, Phoenix");
+    expect(content.packExpiryNote).toBe(
+      "Packs expire {days} days after purchase",
+    );
     expect(content.instagram).toBe("@jordantrains");
     expect(testimonial.result).toBe("-42 lbs");
 

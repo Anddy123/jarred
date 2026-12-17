@@ -113,6 +113,9 @@ export const siteContent = pgTable(
     instagram: text("instagram").notNull(),
     location: text("location").notNull(),
     cancellationPolicy: text("cancellation_policy").notNull(),
+    packExpiryNote: text("pack_expiry_note")
+      .notNull()
+      .default("Packs expire {days} days after purchase"),
     faqs: jsonb("faqs").$type<Faq[]>().notNull(),
     published: boolean("published").notNull().default(true),
   },

@@ -1,12 +1,13 @@
 import "server-only";
 import { createElement } from "react";
-import { getDb, schema } from "@/db";
 import { CoachAlert, type CoachAlertProps } from "@/emails/coach-alert";
 import { SessionsCancelled } from "@/emails/sessions-cancelled";
 import { sendEmail } from "@/lib/email";
 import { formatPrice } from "@/lib/format";
 import { siteUrl } from "@/lib/site-url";
 import { formatSessionTime } from "../schedule";
+import { readBrand } from "./notify-shared";
+import { requireOwnerEmail } from "@/lib/auth/owner-email";
 
 // Emails about money that moved outside the usual sale. Run them after commit.
 
@@ -24,15 +25,6 @@ interface RefundNotice {
   key: string;
 }
 
-async function readBrand(): Promise<string> {
-  const { siteContent } = schema;
-  const [site] = await getDb()
-    .select({ brand: siteContent.brand })
-    .from(siteContent)
-    .limit(1);
-  return site?.brand ?? "";
-}
-
 async function alertCoach({
   subject,
   replyTo,
@@ -43,10 +35,8 @@ async function alertCoach({
   replyTo: string;
   idempotencyKey: string;
 }): Promise<void> {
-  const coach = process.env.OWNER_EMAIL;
-  if (!coach) throw new Error("OWNER_EMAIL is not set");
   await sendEmail({
-    to: coach,
+    to: requireOwnerEmail(),
     replyTo,
     subject,
     react: createElement(CoachAlert, { brand: await readBrand(), ...content }),

@@ -124,3 +124,69 @@ describe("toAvailabilityWrite", () => {
     ).toBe("2026-12-24");
   });
 });
+
+describe("strict, bounded payload", () => {
+  const rejects = (payload: unknown) =>
+    expect(availabilitySaveSchema.safeParse(payload).success).toBe(false);
+
+  test("needs exactly the seven weekdays, once each", () => {
+    rejects({ ...validPayload, days: validPayload.days.slice(1) });
+    rejects({ ...validPayload, days: [...validPayload.days, validPayload.days[0]] });
+    rejects({
+      ...validPayload,
+      days: validPayload.days.map((day) =>
+        day.name === "Sunday" ? { ...day, name: "Monday" } : day,
+      ),
+    });
+    rejects({
+      ...validPayload,
+      days: validPayload.days.map((day) =>
+        day.name === "Sunday" ? { ...day, name: "Funday" } : day,
+      ),
+    });
+  });
+
+  test("caps the blocks per day", () => {
+    const blocks = Array.from({ length: 13 }, (_, i) => ({
+      from: `${String(i + 5).padStart(2, "0")}:00`,
+      to: `${String(i + 5).padStart(2, "0")}:30`,
+    }));
+    rejects({
+      ...validPayload,
+      days: validPayload.days.map((day) => ({ ...day, blocks })),
+    });
+  });
+
+  test("caps the rules and the time off entries", () => {
+    rejects({
+      ...validPayload,
+      rules: [...validPayload.rules, ...validPayload.rules, ...validPayload.rules],
+    });
+    rejects({
+      ...validPayload,
+      timeOff: Array.from({ length: 101 }, () => ({
+        dates: "Jan 1",
+        reason: "Holiday",
+      })),
+    });
+  });
+
+  test("caps the time off reason", () => {
+    rejects({
+      ...validPayload,
+      timeOff: [{ dates: "Jan 1", reason: "x".repeat(81) }],
+    });
+  });
+
+  test("rejects unknown keys at every level", () => {
+    rejects({ ...validPayload, extra: true });
+    rejects({
+      ...validPayload,
+      days: validPayload.days.map((day) => ({ ...day, extra: 1 })),
+    });
+    rejects({
+      ...validPayload,
+      timeOff: [{ dates: "Jan 1", reason: "Holiday", extra: 1 }],
+    });
+  });
+});

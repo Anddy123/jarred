@@ -73,6 +73,8 @@ export interface SiteContent {
   instagram: string;
   location: string;
   cancellationPolicy: string;
+  /** Pricing fine print; {days} becomes the packs' expiry. */
+  packExpiryNote: string;
   faqs: Faq[];
 }
 

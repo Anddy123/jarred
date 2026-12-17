@@ -2,6 +2,7 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import { decideAccess } from "@/lib/auth/access";
+import { ownerEmail } from "@/lib/auth/owner-email";
 
 // Next.js 16 renamed `middleware` → `proxy` (file is `src/proxy.ts`, export
 // named `proxy`, Node runtime by default — do NOT set `runtime`). This refreshes
@@ -43,7 +44,7 @@ export async function proxy(request: NextRequest) {
   const decision = decideAccess({
     path: request.nextUrl.pathname,
     email: user?.email ?? null,
-    ownerEmail: process.env.OWNER_EMAIL,
+    ownerEmail: ownerEmail(),
   });
 
   if (!decision.allow) {

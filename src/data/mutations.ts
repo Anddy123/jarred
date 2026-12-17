@@ -8,6 +8,7 @@ import {
   toSiteContentRow,
 } from "@/db/mappers";
 import { applyContentEdits, type ContentEdits } from "./content-input";
+import type { PhotoTarget } from "./photo-input";
 
 // Write seam for the admin content editor. Mirrors the read seam in
 // queries.ts: callers pass already-validated edits (parseContentInput) and
@@ -66,10 +67,7 @@ export async function saveContent(edits: ContentEdits): Promise<void> {
   });
 }
 
-export type PhotoTarget =
-  | { slot: "hero" }
-  | { slot: "coach" }
-  | { slot: "testimonial"; testimonialId: string };
+export type { PhotoTarget };
 
 export async function setSitePhotoUrl(
   target: PhotoTarget,

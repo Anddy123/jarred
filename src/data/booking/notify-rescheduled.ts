@@ -1,19 +1,17 @@
 import "server-only";
-import { eq } from "drizzle-orm";
 import { createElement } from "react";
-import { getDb, schema } from "@/db";
 import { BookingRescheduled } from "@/emails/booking-rescheduled";
 import { CoachSessionChanged } from "@/emails/coach-session-changed";
 import { PORTAL_PREFIX } from "@/lib/auth/access";
-import { buildCalendarFile } from "@/lib/calendar-file";
+import { ownerEmail, requireOwnerEmail } from "@/lib/auth/owner-email";
 import { sendEmail } from "@/lib/email";
 import { siteUrl } from "@/lib/site-url";
-import { formatSessionTime } from "../schedule";
-
-const label = (at: Date) => {
-  const { day, time } = formatSessionTime(at);
-  return `${day} at ${time}`;
-};
+import { formatSessionLabel } from "../schedule";
+import {
+  clientContact,
+  loadBookingForEmail,
+  sessionInvite,
+} from "./notify-shared";
 
 /**
  * Tells the client and the coach a session has moved. Run it after the move has
@@ -24,30 +22,18 @@ export async function sendBookingRescheduled(
   from: Date,
   by: "coach" | "client",
 ): Promise<void> {
-  const db = getDb();
-  const { bookings, services, siteContent } = schema;
-  const [[row], [site]] = await Promise.all([
-    db
-      .select({ booking: bookings, service: services })
-      .from(bookings)
-      .innerJoin(services, eq(bookings.serviceId, services.id))
-      .where(eq(bookings.id, bookingId)),
-    db.select({ brand: siteContent.brand }).from(siteContent).limit(1),
-  ]);
-  if (!row) throw new Error(`Booking ${bookingId} not found`);
-  const { booking, service } = row;
+  const { booking, service, brand } = await loadBookingForEmail(bookingId);
 
-  const brand = site?.brand ?? "";
-  const was = label(from);
-  const when = label(booking.startsAt);
+  const was = formatSessionLabel(from);
+  const when = formatSessionLabel(booking.startsAt);
   // One key per move, so moving it again sends again.
   const move = `${booking.id}-${booking.startsAt.getTime()}`;
-  const coach = process.env.OWNER_EMAIL;
+  const coach = ownerEmail();
 
   const results = await Promise.allSettled([
     sendEmail({
       to: booking.contactEmail,
-      replyTo: coach,
+      replyTo: coach ?? undefined,
       subject: `New time: ${service.name}, ${when}`,
       react: createElement(BookingRescheduled, {
         brand,
@@ -59,41 +45,22 @@ export async function sendBookingRescheduled(
         by,
         portalUrl: `${siteUrl()}${PORTAL_PREFIX}`,
       }),
-      attachments: [
-        {
-          filename: "session.ics",
-          contentType: "text/calendar",
-          // The same uid as the booking's first invite, so calendars update it.
-          content: buildCalendarFile({
-            uid: booking.id,
-            title: service.name,
-            location: service.booking.where,
-            startsAt: booking.startsAt.toISOString(),
-            minutes:
-              (booking.endsAt.getTime() - booking.startsAt.getTime()) / 60_000,
-          }),
-        },
-      ],
+      attachments: [sessionInvite(booking, service)],
       idempotencyKey: `rescheduled-${move}`,
     }),
-    coach
-      ? sendEmail({
-          to: coach,
-          replyTo: booking.contactEmail,
-          subject: `Moved: ${booking.contactName}, now ${when}`,
-          react: createElement(CoachSessionChanged, {
-            brand,
-            serviceName: service.name,
-            client: {
-              name: booking.contactName,
-              email: booking.contactEmail,
-              phone: booking.contactPhone,
-            },
-            change: { kind: "moved", was, when, by },
-          }),
-          idempotencyKey: `coach-rescheduled-${move}`,
-        })
-      : Promise.reject(new Error("OWNER_EMAIL is not set")),
+    (async () =>
+      sendEmail({
+        to: requireOwnerEmail(),
+        replyTo: booking.contactEmail,
+        subject: `Moved: ${booking.contactName}, now ${when}`,
+        react: createElement(CoachSessionChanged, {
+          brand,
+          serviceName: service.name,
+          client: clientContact(booking),
+          change: { kind: "moved", was, when, by },
+        }),
+        idempotencyKey: `coach-rescheduled-${move}`,
+      }))(),
   ]);
   for (const result of results) {
     if (result.status === "rejected") {

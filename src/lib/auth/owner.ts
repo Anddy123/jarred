@@ -1,5 +1,6 @@
 import "server-only";
 import { getSessionUser } from "./session";
+import { requireOwnerEmail } from "./owner-email";
 
 // Owner gate for admin WRITE actions: throws NotOwnerError so the server action
 // can surface a failed result (distinct from session.ts's requireOwner, which
@@ -14,14 +15,6 @@ export class NotOwnerError extends Error {
   }
 }
 
-function ownerEmail(): string {
-  const email = process.env.OWNER_EMAIL;
-  if (!email) {
-    throw new Error("OWNER_EMAIL is not set");
-  }
-  return email.trim().toLowerCase();
-}
-
 // The authenticated user's email, or null when signed out. Fails closed: any
 // error reading the session is treated as "not signed in".
 export async function getCurrentUserEmail(): Promise<string | null> {
@@ -33,7 +26,7 @@ export async function getCurrentUserEmail(): Promise<string | null> {
 // actions) should let the throw surface as a failed result.
 export async function requireOwner(): Promise<void> {
   const current = (await getCurrentUserEmail())?.trim().toLowerCase();
-  if (!current || current !== ownerEmail()) {
+  if (!current || current !== requireOwnerEmail()) {
     throw new NotOwnerError();
   }
 }

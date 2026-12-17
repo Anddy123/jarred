@@ -1,7 +1,7 @@
 "use server";
 
 import { updateTag } from "next/cache";
-import { after } from "next/server";
+import { afterResponse } from "@/lib/after-response";
 import { z } from "zod";
 import { NO_CREDIT } from "@/data/booking/credit-rules";
 import { sendSessionBooked } from "@/data/booking/notify";
@@ -47,13 +47,10 @@ export async function bookSession(input: unknown): Promise<BookSessionResult> {
   const { bookingId } = result;
 
   updateTag(CACHE_TAGS.availability);
-  after(async () => {
-    try {
-      await sendSessionBooked(bookingId);
-    } catch (error) {
-      console.error("[portal] booking emails failed", error);
-    }
-  });
+  afterResponse(
+    () => sendSessionBooked(bookingId),
+    "[portal] booking emails failed",
+  );
 
   const booking = await getClientSession(client.id, bookingId);
   if (!booking) throw new Error(`Booking ${bookingId} not found`);

@@ -179,6 +179,7 @@ export const siteContent: SiteContent = {
   location: "Phoenix, AZ",
   cancellationPolicy:
     "Reschedule or cancel up to {hours} hours before. Later cancellations use the session.",
+  packExpiryNote: "Packs expire {days} days after purchase",
   faqs: [
     {
       question: "Do I need to be in shape to start?",

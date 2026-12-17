@@ -4,6 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import { confirmRedirectTarget } from "@/lib/auth/login-schema";
 import { isOwnerEmail, LOGIN_PATH } from "@/lib/auth/access";
 import { ensureClientForUser } from "@/data/clients";
+import { ownerEmail } from "@/lib/auth/owner-email";
 
 const tokenHashSchema = z.object({
   token_hash: z.string().min(1).max(512),
@@ -36,10 +37,10 @@ export async function GET(request: Request) {
   // Link this auth user to a clients row on first sign-in (idempotent). The
   // owner/coach is config, not a client, so skip provisioning for them.
   const { id, email } = result.data.user;
-  if (email && !isOwnerEmail(email, process.env.OWNER_EMAIL)) {
+  if (email && !isOwnerEmail(email, ownerEmail())) {
     await ensureClientForUser({ id, email });
   }
 
-  const target = confirmRedirectTarget(email, process.env.OWNER_EMAIL);
+  const target = confirmRedirectTarget(email, ownerEmail());
   return NextResponse.redirect(new URL(target, url.origin));
 }

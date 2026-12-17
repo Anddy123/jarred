@@ -32,7 +32,7 @@ export function AdminShell({
           >
             View live site ↗
           </Link>
-          <SignOutButton className="press type-label-sm self-start text-muted [--press-scale:0.95] [--press-time:140ms] hover:text-text" />
+          <SignOutButton className="self-start" />
         </div>
       </aside>
       <main className="min-w-0 flex-[999_1_560px] px-[clamp(20px,3vw,40px)] pt-[32px] pb-[64px]">

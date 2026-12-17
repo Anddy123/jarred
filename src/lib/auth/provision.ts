@@ -1,5 +1,5 @@
 import "server-only";
-import { createAdminClient } from "@/lib/supabase/admin";
+import { getSupabaseAdmin } from "@/lib/supabase/admin";
 import { siteUrl } from "@/lib/site-url";
 import { CONFIRM_PATH } from "./access";
 
@@ -11,7 +11,7 @@ import { CONFIRM_PATH } from "./access";
 export async function provisionSignIn(
   email: string,
 ): Promise<{ userId: string; url: string }> {
-  const admin = createAdminClient().auth.admin;
+  const admin = getSupabaseAdmin().auth.admin;
 
   const created = await admin.createUser({ email, email_confirm: true });
   if (created.error && created.error.code !== "email_exists") {
