@@ -100,7 +100,7 @@ export function EmailRows({ rows }: { rows: [term: string, value: string][] }) {
     >
       {rows.map(([term, value]) => (
         <Text
-          key={term}
+          key={`${term}-${value}`}
           style={{ color: color.text, fontSize: 15, margin: "10px 0" }}
         >
           <span style={{ color: color.muted }}>{term}: </span>

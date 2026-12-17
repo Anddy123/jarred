@@ -5,6 +5,7 @@ import { z } from "zod";
 import { schema, type Tx } from "@/db";
 import { liveSubscriptionsFor } from "../subscriptions";
 import type { CheckoutHandler } from "./handlers";
+import { sendDoubleSubscriptionAlert } from "./payment-alerts";
 import type { AfterCommit } from "./webhook";
 
 // Online coaching: a monthly Stripe subscription. The slot booked with it is the
@@ -55,25 +56,29 @@ export const subscriptionCheckout: CheckoutHandler = {
         target: subscriptions.stripeSubscriptionId,
         set: owner,
       });
-    await reportDoubleSubscription(tx, clientId);
-    return { purchaseId: null };
+    return {
+      purchaseId: null,
+      afterCommit: await reportDoubleSubscription(tx, clientId),
+    };
   },
 };
 
 /**
  * Checkout refuses a second subscription up front. One can only slip through if
- * the first payment's webhook was late by longer than the hold, so it is logged
- * for the coach to refund rather than handled.
+ * the first payment's webhook was late by longer than the hold. Which one to end
+ * and refund is the coach's decision, so they are told.
  */
-async function reportDoubleSubscription(tx: Tx, clientId: string) {
+async function reportDoubleSubscription(
+  tx: Tx,
+  clientId: string,
+): Promise<AfterCommit[]> {
   const [client] = await tx
-    .select({ email: schema.clients.email })
+    .select({ name: schema.clients.name, email: schema.clients.email })
     .from(schema.clients)
     .where(eq(schema.clients.id, clientId));
   const live = await liveSubscriptionsFor(tx, client.email);
-  if (live.length > 1) {
-    console.error("[stripe] client has two live subscriptions", live);
-  }
+  if (live.length < 2) return [];
+  return [() => sendDoubleSubscriptionAlert({ client, subscriptionIds: live })];
 }
 
 /**

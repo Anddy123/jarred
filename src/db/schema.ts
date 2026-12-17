@@ -301,6 +301,23 @@ export const subscriptions = pgTable(
   ],
 ).enableRLS();
 
+// payment_refunds -----------------------------------------------------------
+// What Stripe last said about refunds of a payment. Kept apart from purchases
+// because a refund can be reported before the sale is. RLS on with no policies:
+// server connection only.
+export const paymentRefunds = pgTable(
+  "payment_refunds",
+  {
+    stripePaymentIntentId: text("stripe_payment_intent_id").primaryKey(),
+    fullyRefunded: boolean("fully_refunded").notNull(),
+    /** In total, over every refund of the payment. */
+    amountRefundedCents: integer("amount_refunded_cents").notNull(),
+    /** When Stripe created the newest event applied. */
+    lastEventAt: timestamp("last_event_at", { withTimezone: true }).notNull(),
+  },
+  () => [],
+).enableRLS();
+
 // stripe_events -------------------------------------------------------------
 // Webhook events already applied, so a redelivery does nothing.
 export const stripeEvents = pgTable(

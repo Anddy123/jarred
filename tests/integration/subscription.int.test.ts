@@ -300,6 +300,31 @@ describe("a paid subscription", () => {
   });
 });
 
+test("a second live subscription is reported to the coach, not undone", async () => {
+  const first = await checkout();
+  // The first payment's webhook is so late that its hold has run out.
+  await getDb()
+    .update(bookings)
+    .set({ holdExpiresAt: new Date(Date.now() - 1000) })
+    .where(eq(bookings.id, first.bookingId));
+  const firstSubscription = payOnStripe(first.sessionId);
+  const second = await subscribe({ email: first.email });
+  expect(sent).toHaveLength(2);
+  sent.length = 0;
+
+  await announce("created", firstSubscription);
+  await completeCheckout(first.sessionId);
+
+  const alert = sent.find(({ subject }) => /two subscriptions/i.test(subject));
+  expect(alert?.to).toBe("coach@example.com");
+  const details = JSON.stringify(alert?.react.props);
+  expect(details).toContain(firstSubscription.id);
+  expect(details).toContain(second.subscription.id);
+  expect(await hasAccess(first.email)).toBe(true);
+  // The receipt and the new-booking email still go out.
+  expect(sent).toHaveLength(3);
+});
+
 describe("following Stripe", () => {
   test("cancelling at period end keeps access until then", async () => {
     const { email, subscription } = await subscribe();
@@ -333,6 +358,34 @@ describe("following Stripe", () => {
     await announce("updated", subscription, seconds(10));
     expect(await hasAccess(email, new Date(renewedAt * 1000))).toBe(true);
   });
+
+  test.each(["unpaid", "canceled"])(
+    "when Stripe gives up on a renewal (%s), access stays ended until it's paid",
+    async (gaveUp) => {
+      const { email, subscription } = await subscribe();
+      const [item] = subscription.items.data;
+      const renewedAt = item.current_period_end;
+      item.current_period_start = renewedAt;
+      item.current_period_end = renewedAt + 30 * 24 * 60 * 60;
+      subscription.status = "past_due";
+      await announce("updated", subscription, seconds(5));
+      const inNewPeriod = new Date((renewedAt + 60) * 1000);
+      expect(await hasAccess(email, inNewPeriod)).toBe(false);
+
+      subscription.status = gaveUp;
+      await announce(
+        gaveUp === "canceled" ? "deleted" : "updated",
+        subscription,
+        seconds(10),
+      );
+      expect(await hasAccess(email, inNewPeriod)).toBe(false);
+
+      subscription.status = "active";
+      await announce("updated", subscription, seconds(15));
+      // Stripe can collect on an unpaid subscription, never on a canceled one.
+      expect(await hasAccess(email, inNewPeriod)).toBe(gaveUp === "unpaid");
+    },
+  );
 
   test("an older event never overwrites a newer one", async () => {
     const { email, subscription } = await subscribe();
