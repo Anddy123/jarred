@@ -29,6 +29,20 @@
       "when": 1797479991260,
       "tag": "0003_booking",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1797481311358,
+      "tag": "0004_drop_text_promo_codes",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1797481312450,
+      "tag": "0005_pricing_promos",
+      "breakpoints": true
     }
   ]
 }

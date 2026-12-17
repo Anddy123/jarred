@@ -43,23 +43,59 @@ export const services = pgTable(
     booking: jsonb("booking").$type<Service["booking"]>().notNull(),
     pricing: jsonb("pricing").$type<Service["pricing"]>(),
     sort: integer("sort").notNull().default(0),
+    /** Bookings and purchases refer to services, so they are never deleted. */
+    archivedAt: timestamp("archived_at", { withTimezone: true }),
   },
-  () => [publicRead("services_public_read_live", sql`live = true`)],
+  (table) => [
+    publicRead("services_public_read_live", sql`live = true`),
+    check(
+      "services_archived_not_live",
+      sql`${table.archivedAt} is null or not ${table.live}`,
+    ),
+  ],
 ).enableRLS();
 
 // promo_codes ---------------------------------------------------------------
-// Admin-only data (never shown on public pages). RLS on, no public-read policy
-// means anon/authenticated cannot read; only the service-role client can.
+// The coach's record of each code. Stripe decides whether a code works and counts
+// its uses; src/data/promos/list.ts reads both from there. A row is `creating`
+// until Stripe has the code. Admin only: RLS on, no policies.
 export const promoCodes = pgTable(
   "promo_codes",
   {
-    code: text("code").primaryKey(),
-    discount: text("discount").notNull(),
-    uses: text("uses").notNull(),
-    expires: text("expires").notNull(),
-    sort: integer("sort").notNull().default(0),
+    id: uuid("id").primaryKey().defaultRandom(),
+    code: text("code").notNull(),
+    percentOff: integer("percent_off"),
+    amountOffCents: integer("amount_off_cents"),
+    /** Null means unlimited. */
+    maxRedemptions: integer("max_redemptions"),
+    /** Null means never. */
+    expiresAt: timestamp("expires_at", { withTimezone: true }),
+    status: text("status")
+      .$type<"creating" | "active" | "inactive">()
+      .notNull(),
+    stripePromotionCodeId: text("stripe_promotion_code_id").unique(),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
   },
-  () => [],
+  (table) => [
+    // As in Stripe, a code can be used again once the old one is off.
+    uniqueIndex("promo_codes_code_in_use")
+      .on(sql`upper(${table.code})`)
+      .where(sql`${table.status} <> 'inactive'`),
+    check(
+      "promo_codes_status",
+      sql`${table.status} in ('creating', 'active', 'inactive')`,
+    ),
+    check(
+      "promo_codes_active_in_stripe",
+      sql`${table.status} <> 'active' or ${table.stripePromotionCodeId} is not null`,
+    ),
+    check(
+      "promo_codes_one_discount",
+      sql`num_nonnulls(${table.percentOff}, ${table.amountOffCents}) = 1`,
+    ),
+  ],
 ).enableRLS();
 
 // site_content --------------------------------------------------------------

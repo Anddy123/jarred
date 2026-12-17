@@ -7,6 +7,7 @@ import { getStripe } from "@/lib/stripe";
 import { checkoutHandlerFor, type CheckoutMetadata } from "./handlers";
 import { CHECKOUT_MINUTES, createHold, releaseHold } from "./holds";
 import type { BookingInput } from "./input";
+import { soldTerms } from "./sold-terms";
 
 export type StartCheckoutResult =
   | { ok: true; url: string; bookingId: string }
@@ -86,7 +87,9 @@ export async function startCheckout(
     const session = await getStripe().checkout.sessions.create(
       {
         ...handler.sessionParams(service, metadata),
-        metadata,
+        metadata: { ...metadata, ...soldTerms(service) },
+        // Codes come from /admin/pricing. Stripe checks them and counts uses.
+        allow_promotion_codes: true,
         client_reference_id: bookingId,
         customer_email: input.email,
         expires_at: Math.floor(now.getTime() / 1000) + CHECKOUT_MINUTES * 60,

@@ -16,11 +16,27 @@ export interface Service {
   pricing: { label: string; description: string; cta: string } | null;
 }
 
+/**
+ * - active: works at checkout
+ * - expired / used-up: Stripe stopped accepting it by itself
+ * - off: the coach switched it off, or it never worked
+ * - unfinished: creating it was interrupted; switching it off cleans up
+ * - unknown: Stripe can't be reached
+ */
+export type PromoStatus =
+  "active" | "expired" | "used-up" | "off" | "unfinished" | "unknown";
+
 export interface PromoCode {
+  /** Our row's id, or the Stripe id for a code made in the Stripe dashboard. */
+  id: string;
   code: string;
-  discount: string;
-  uses: string;
-  expires: string;
+  percentOff: number | null;
+  amountOffCents: number | null;
+  maxRedemptions: number | null;
+  expiresAt: string | null;
+  /** Null when Stripe can't be reached. */
+  uses: number | null;
+  status: PromoStatus;
 }
 
 export interface Testimonial {

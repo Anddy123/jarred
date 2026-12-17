@@ -1,10 +1,9 @@
 import "server-only";
-import { asc } from "drizzle-orm";
+import { asc, isNull } from "drizzle-orm";
 import { cacheLife, cacheTag, io } from "next/cache";
 import { getDb, schema } from "@/db";
 import {
   rowToAvailability,
-  rowToPromoCode,
   rowToService,
   rowToSiteContent,
   rowToTestimonial,
@@ -19,7 +18,6 @@ import type {
   BookingDay,
   ContentSection,
   PortalToday,
-  PromoCode,
   Service,
   SiteContent,
   Testimonial,
@@ -31,6 +29,7 @@ import type {
 // in later tickets; these reads go through the same connection, which has
 // service-role access locally, so RLS public-read rules don't hide data here.
 
+/** Everything the coach sells or has hidden. Archived services are left out. */
 export async function getAllServices(): Promise<Service[]> {
   "use cache";
   cacheLife("hours");
@@ -38,23 +37,13 @@ export async function getAllServices(): Promise<Service[]> {
   const rows = await getDb()
     .select()
     .from(schema.services)
+    .where(isNull(schema.services.archivedAt))
     .orderBy(asc(schema.services.sort));
   return rows.map(rowToService);
 }
 
 export async function getLiveServices(): Promise<Service[]> {
   return (await getAllServices()).filter((service) => service.live);
-}
-
-export async function getPromoCodes(): Promise<PromoCode[]> {
-  "use cache";
-  cacheLife("hours");
-  cacheTag(CACHE_TAGS.promoCodes);
-  const rows = await getDb()
-    .select()
-    .from(schema.promoCodes)
-    .orderBy(asc(schema.promoCodes.sort));
-  return rows.map(rowToPromoCode);
 }
 
 export async function getSiteContent(): Promise<SiteContent> {
@@ -128,10 +117,12 @@ export async function getNextOpenSlot(): Promise<string | null> {
   "use cache";
   cacheLife({ stale: 300, revalidate: 60, expire: 600 });
   cacheTag(CACHE_TAGS.availability, CACHE_TAGS.services);
-  const single = (await getLiveServices()).find(
-    (service) => service.type === "single",
+  const inPerson = (await getLiveServices()).filter(
+    ({ type }) => type !== "sub",
   );
-  const minutes = single?.minutes ?? 60;
+  const service = inPerson.find(({ type }) => type === "single") ?? inPerson[0];
+  if (!service) return null;
+  const { minutes } = service;
   const { [minutes]: days } = await getBookingDays([minutes]);
   for (const day of days) {
     const slot = day.slots.find((candidate) => !candidate.taken);

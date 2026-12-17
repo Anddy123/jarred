@@ -1,13 +1,11 @@
 import type {
   Availability,
-  PromoCode,
   Service,
   SiteContent,
   Testimonial,
 } from "@/data/types";
 import type {
   availability,
-  promoCodes,
   services,
   siteContent,
   testimonials,
@@ -19,7 +17,6 @@ import type {
 // lets us unit-test the translation without a database.
 
 type ServiceRow = typeof services.$inferSelect;
-type PromoCodeRow = typeof promoCodes.$inferSelect;
 type SiteContentRow = typeof siteContent.$inferSelect;
 type TestimonialRow = typeof testimonials.$inferSelect;
 type AvailabilityRow = typeof availability.$inferSelect;
@@ -60,21 +57,8 @@ export function toServiceRow(service: Service, sort: number): ServiceRow {
     booking: service.booking,
     pricing: service.pricing,
     sort,
+    archivedAt: null,
   };
-}
-
-// promo_codes ---------------------------------------------------------------
-export function rowToPromoCode(row: PromoCodeRow): PromoCode {
-  return {
-    code: row.code,
-    discount: row.discount,
-    uses: row.uses,
-    expires: row.expires,
-  };
-}
-
-export function toPromoCodeRow(promo: PromoCode, sort: number): PromoCodeRow {
-  return { ...promo, sort };
 }
 
 // site_content --------------------------------------------------------------

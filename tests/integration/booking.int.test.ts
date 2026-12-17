@@ -390,6 +390,92 @@ describe("the Stripe webhook", () => {
   });
 });
 
+describe("promo codes at checkout", () => {
+  const promo = (discount: Record<string, string>) => {
+    const coupon = stripe.promos.createCoupon({
+      ...discount,
+      ...(discount.amount_off && { currency: "usd" }),
+    });
+    return stripe.promos.createCode({
+      code: `T-${randomUUID().slice(0, 8)}`,
+      "promotion[type]": "coupon",
+      "promotion[coupon]": coupon.id,
+    });
+  };
+
+  async function payWith(code: string) {
+    const started = await checkout();
+    stripe.applyPromotionCode(started.sessionId, code);
+    stripe.markPaid(started.sessionId);
+    await deliver(
+      stripe.webhook("checkout.session.completed", started.sessionId),
+    );
+    const [purchase] = await getDb().select().from(purchases);
+    return { ...started, purchase };
+  }
+
+  test.each([
+    [{ percent_off: "20" }, 7600, "$76"],
+    [{ amount_off: "1550" }, 7950, "$79.50"],
+  ])("%j off records what was actually paid", async (off, cents, shown) => {
+    const { code, id } = promo(off);
+    const { purchase, sessionId } = await payWith(code);
+    expect(purchase).toMatchObject({
+      amountPaidCents: cents,
+      stripePaymentIntentId: expect.stringMatching(/^pi_/),
+    });
+    expect((await getConfirmation(sessionId))?.amountCents).toBe(cents);
+    expect(sent[0].react.props).toMatchObject({ amountPaid: shown });
+    expect(stripe.promos.codes.get(id)?.times_redeemed).toBe(1);
+  });
+
+  test("a 100%-off code books the session with nothing to charge", async () => {
+    const { code } = promo({ percent_off: "100" });
+    const { purchase, sessionId, bookingId } = await payWith(code);
+    expect(stripe.sessions.get(sessionId)).toMatchObject({
+      payment_status: "no_payment_required",
+      payment_intent: null,
+    });
+    expect(purchase).toMatchObject({
+      amountPaidCents: 0,
+      stripePaymentIntentId: null,
+      sessions: 1,
+      status: "active",
+    });
+    expect((await booking(bookingId)).status).toBe("confirmed");
+    expect(await getConfirmation(sessionId)).toMatchObject({
+      status: "confirmed",
+      amountCents: 0,
+    });
+    expect(sent[0].react.props).toMatchObject({ amountPaid: "$0" });
+  });
+});
+
+test("editing a service during a checkout doesn't change what was bought", async () => {
+  const { services } = schema;
+  const started = await checkout();
+  const same = eq(services.id, started.serviceId);
+  await getDb()
+    .update(services)
+    .set({ type: "sub", sessions: 0, expiryDays: 1, live: false })
+    .where(same);
+  try {
+    stripe.markPaid(started.sessionId);
+    expect(
+      await deliver(
+        stripe.webhook("checkout.session.completed", started.sessionId),
+      ),
+    ).toBe(200);
+    const [purchase] = await getDb().select().from(purchases);
+    expect(purchase).toMatchObject({ sessions: 1, expiresAt: null });
+  } finally {
+    await getDb()
+      .update(services)
+      .set({ type: "single", sessions: 1, expiryDays: 0, live: true })
+      .where(same);
+  }
+});
+
 test("the confirmation lookup ignores anything that isn't a session id", async () => {
   for (const bad of [undefined, "", "cs_nope", "' or 1=1", ["cs_a", "cs_b"]]) {
     expect(await getConfirmation(bad)).toBeNull();
