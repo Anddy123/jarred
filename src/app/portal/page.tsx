@@ -6,6 +6,8 @@ import { WeekStrip } from "@/components/portal/week-strip";
 import { WorkoutCard } from "@/components/portal/workout-card";
 import { MonoLabel } from "@/components/ui/mono-label";
 import { requireClient } from "@/lib/auth/session";
+import { getClientBalance } from "@/data/booking/balance";
+import { getClientByUserId } from "@/data/clients";
 import { getPortalToday } from "@/data/queries";
 
 export const metadata: Metadata = {
@@ -20,8 +22,12 @@ export const instant = false;
 
 export default async function PortalPage() {
   // Authenticated clients only; signed-out visitors are redirected to /login.
-  await requireClient();
-  const today = await getPortalToday();
+  const user = await requireClient();
+  const [today, client] = await Promise.all([
+    getPortalToday(),
+    getClientByUserId(user.id),
+  ]);
+  const balance = client && (await getClientBalance(client.id, new Date()));
 
   return (
     <div className="mx-auto flex min-h-dvh max-w-[480px] flex-col">
@@ -58,17 +64,28 @@ export default async function PortalPage() {
               {today.nextSession.detail}
             </div>
           </InfoCard>
-          <InfoCard label="Pack balance" linkText="Buy more">
-            <div className="mt-[8px]">
-              <span className="type-display text-[34px] font-black">
-                {today.pack.left}
-              </span>
-              <span className="text-[14px] text-muted">
-                {" "}
-                of {today.pack.total} left
-              </span>
-            </div>
-          </InfoCard>
+          {balance?.remaining ? (
+            <InfoCard label="Pack balance" linkText="Buy more">
+              <div className="mt-[8px]">
+                <span className="type-display text-[34px] font-black">
+                  {balance.remaining}
+                </span>
+                <span className="text-[14px] text-muted">
+                  {" "}
+                  of {balance.sessions} left
+                </span>
+              </div>
+            </InfoCard>
+          ) : (
+            <InfoCard label="Pack balance" linkText="Buy a pack">
+              <div className="mt-[8px] text-[16px] font-bold">
+                No sessions left
+              </div>
+              <div className="mt-[4px] text-[14px] text-muted">
+                Buy a pack to book more.
+              </div>
+            </InfoCard>
+          )}
         </div>
       </main>
       <PortalNav />
