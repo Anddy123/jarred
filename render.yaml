@@ -1,0 +1,43 @@
+# Render Blueprint: New > Blueprint in the Render dashboard, then pick this repo.
+# Values marked `sync: false` are asked for once, when the Blueprint is created.
+# Change them later under the service's Environment tab.
+services:
+  - type: web
+    runtime: node
+    name: jarred
+    # Sleeps after 15 idle minutes and takes about a minute to wake.
+    # 0.5c-512mb is the smallest plan that stays awake.
+    plan: free
+    # Same area as the Supabase database (us-east-1).
+    region: virginia
+    branch: main
+    autoDeployTrigger: commit
+    # corepack runs the pnpm version pinned in package.json.
+    buildCommand: corepack pnpm install --frozen-lockfile && corepack pnpm build
+    # The heap cap keeps the server inside 512 MB.
+    startCommand: node --max-old-space-size=256 node_modules/next/dist/bin/next start
+    healthCheckPath: /login
+    envVars:
+      - key: NODE_VERSION
+        value: "24"
+      # The build renders pages from the database, so it needs these too.
+      - key: NEXT_PUBLIC_SUPABASE_URL
+        sync: false
+      - key: NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY
+        sync: false
+      - key: SUPABASE_SERVICE_ROLE_KEY
+        sync: false
+      # Supabase's session pooler (port 5432).
+      - key: DATABASE_URL
+        sync: false
+      - key: OWNER_EMAIL
+        sync: false
+      - key: STRIPE_SECRET_KEY
+        sync: false
+      - key: STRIPE_WEBHOOK_SECRET
+        sync: false
+      - key: RESEND_API_KEY
+        sync: false
+      - key: EMAIL_FROM
+        sync: false
+      # NEXT_PUBLIC_SITE_URL is only needed with a custom domain.

@@ -5,6 +5,7 @@ import { confirmRedirectTarget } from "@/lib/auth/login-schema";
 import { isOwnerEmail, LOGIN_PATH } from "@/lib/auth/access";
 import { ensureClientForUser } from "@/data/clients";
 import { ownerEmail } from "@/lib/auth/owner-email";
+import { siteUrl } from "@/lib/site-url";
 
 const tokenHashSchema = z.object({
   token_hash: z.string().min(1).max(512),
@@ -20,9 +21,10 @@ const codeSchema = z.object({ code: z.string().min(1).max(512) });
 // Either one establishes the cookie session, then owner → /admin, client →
 // /portal.
 export async function GET(request: Request) {
-  const url = new URL(request.url);
-  const params = Object.fromEntries(url.searchParams);
-  const toLogin = () => NextResponse.redirect(new URL(LOGIN_PATH, url.origin));
+  const params = Object.fromEntries(new URL(request.url).searchParams);
+  // Behind a host's proxy, request.url is the server's own address (localhost).
+  const redirectTo = (path: string) =>
+    NextResponse.redirect(new URL(path, siteUrl()));
 
   const supabase = await createClient();
   const token = tokenHashSchema.safeParse(params);
@@ -32,7 +34,8 @@ export async function GET(request: Request) {
     : code.success
       ? await supabase.auth.exchangeCodeForSession(code.data.code)
       : null;
-  if (!result || result.error || !result.data.user) return toLogin();
+  if (!result || result.error || !result.data.user)
+    return redirectTo(LOGIN_PATH);
 
   // Link this auth user to a clients row on first sign-in (idempotent). The
   // owner/coach is config, not a client, so skip provisioning for them.
@@ -41,6 +44,5 @@ export async function GET(request: Request) {
     await ensureClientForUser({ id, email });
   }
 
-  const target = confirmRedirectTarget(email, ownerEmail());
-  return NextResponse.redirect(new URL(target, url.origin));
+  return redirectTo(confirmRedirectTarget(email, ownerEmail()));
 }
