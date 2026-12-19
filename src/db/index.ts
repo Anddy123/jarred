@@ -29,7 +29,14 @@ export function getDb(): Db {
   if (cached) {
     void cached.client.end({ timeout: 5 });
   }
-  const client = postgres(url);
+  const client = postgres(url, {
+    // Supabase's small plans allow about 15 connections through the session
+    // pooler, and two servers overlap during a deploy.
+    max: 5,
+    idle_timeout: 30,
+    // The transaction pooler (port 6543) can't keep prepared statements.
+    prepare: new URL(url).port !== "6543",
+  });
   const db = drizzle(client, { schema });
   cached = { url, client, db };
   return db;
