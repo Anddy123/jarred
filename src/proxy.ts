@@ -13,6 +13,8 @@ import { ownerEmail } from "@/lib/auth/owner-email";
 // POST). See 02/05 in the impl notes.
 export async function proxy(request: NextRequest) {
   let response = NextResponse.next({ request });
+  // Keeps a response that sets a session from being cached for someone else.
+  const cacheHeaders = new Headers();
 
   const supabase = createServerClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -22,13 +24,16 @@ export async function proxy(request: NextRequest) {
         getAll() {
           return request.cookies.getAll();
         },
-        setAll(cookiesToSet) {
+        setAll(cookiesToSet, headers) {
           for (const { name, value } of cookiesToSet) {
             request.cookies.set(name, value);
           }
           response = NextResponse.next({ request });
           for (const { name, value, options } of cookiesToSet) {
             response.cookies.set(name, value, options);
+          }
+          for (const [name, value] of Object.entries(headers)) {
+            cacheHeaders.set(name, value);
           }
         },
       },
@@ -51,8 +56,15 @@ export async function proxy(request: NextRequest) {
     const url = request.nextUrl.clone();
     url.pathname = decision.redirectTo;
     url.search = "";
-    return NextResponse.redirect(url);
+    const redirect = NextResponse.redirect(url);
+    // getUser() may have refreshed the session. The old token is spent, so the
+    // browser needs the new cookies here too.
+    for (const cookie of response.cookies.getAll()) {
+      redirect.cookies.set(cookie);
+    }
+    response = redirect;
   }
+  cacheHeaders.forEach((value, name) => response.headers.set(name, value));
 
   return response;
 }
@@ -61,7 +73,5 @@ export async function proxy(request: NextRequest) {
 // webhook (must never be gated or have its cookies touched). Mirrors
 // shouldProcessPath in src/lib/auth/proxy-match.ts.
 export const config = {
-  matcher: [
-    "/((?!_next/static|_next/image|favicon.ico|api/stripe/webhook).*)",
-  ],
+  matcher: ["/((?!_next/static|_next/image|favicon.ico|api/stripe/webhook).*)"],
 };

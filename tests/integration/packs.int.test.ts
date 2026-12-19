@@ -123,11 +123,16 @@ describe("buying a pack", () => {
     await editService("pack-8", {
       type: "sub",
       sessions: 4,
+      minutes: 90,
       expiryDays: 0,
       priceCents: 100,
     });
     const purchase = await pay(sessionId);
-    expect(purchase).toMatchObject({ sessions: 8, amountPaidCents: 68000 });
+    expect(purchase).toMatchObject({
+      sessions: 8,
+      minutes: 60,
+      amountPaidCents: 68000,
+    });
     const days = (purchase.expiresAt!.getTime() - Date.now()) / DAY;
     expect(Math.round(days)).toBe(60);
   });

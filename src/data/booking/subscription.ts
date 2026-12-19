@@ -41,11 +41,15 @@ export const subscriptionCheckout: CheckoutHandler = {
       throw new Error(`Checkout session ${session.id} has no subscription`);
     }
     const stripeSubscriptionId = idOf(session.subscription);
-    const owner = { clientId, stripeCheckoutSessionId: session.id };
+    const sale = {
+      clientId,
+      stripeCheckoutSessionId: session.id,
+      firstPaymentCents: session.amount_total ?? 0,
+    };
     await tx
       .insert(subscriptions)
       .values({
-        ...owner,
+        ...sale,
         serviceId: service.id,
         stripeSubscriptionId,
         stripeCustomerId: idOf(session.customer),
@@ -55,7 +59,7 @@ export const subscriptionCheckout: CheckoutHandler = {
       // Its event got here first and knows the status better.
       .onConflictDoUpdate({
         target: subscriptions.stripeSubscriptionId,
-        set: owner,
+        set: sale,
       });
     return {
       purchaseId: null,

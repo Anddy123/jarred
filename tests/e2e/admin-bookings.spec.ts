@@ -21,9 +21,9 @@ async function bookFromPack(name: string, slot: number, info: TestInfo) {
     insert into clients (email, name, phone)
     values (${email}, ${name}, '6025550100') returning id`;
   const [purchase] = await sql`
-    insert into purchases (client_id, service_id, sessions, amount_paid_cents,
+    insert into purchases (client_id, service_id, sessions, minutes, amount_paid_cents,
       stripe_checkout_session_id)
-    values (${client.id}, 'pack-8', 8, 68000, ${`cs_${randomUUID()}`})
+    values (${client.id}, 'pack-8', 8, 60, 68000, ${`cs_${randomUUID()}`})
     returning id`;
   await sql`
     insert into bookings (client_id, service_id, purchase_id, contact_name,
@@ -105,9 +105,9 @@ test("the coach can count a cancelled session as used", async ({
   await expect(session).toHaveCount(0);
 
   await page.goto("/admin/clients");
-  await expect(
-    page.getByRole("row").filter({ hasText: email }),
-  ).toContainText("7 of 8");
+  await expect(page.getByRole("row").filter({ hasText: email })).toContainText(
+    "7 of 8",
+  );
 });
 
 test("a session cancelled in another tab says so", async ({

@@ -213,6 +213,10 @@ describe("starting a subscription", () => {
       "no_payment_required",
     );
     expect(await hasAccess(email)).toBe(true);
+    expect(await getConfirmation(sessionId)).toMatchObject({
+      status: "confirmed",
+      amountCents: 0,
+    });
     expect(sent[0].react.props).toMatchObject({
       amountPaid: "$0 for the first month",
     });

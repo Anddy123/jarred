@@ -31,9 +31,9 @@ async function bookedClient(
     : await sql`insert into clients (email, name, phone)
         values (${email}, ${name}, '6025550100') returning id`;
   const [purchase] = await sql`
-    insert into purchases (client_id, service_id, sessions, expires_at,
+    insert into purchases (client_id, service_id, sessions, minutes, expires_at,
       amount_paid_cents, stripe_checkout_session_id)
-    values (${client.id}, 'pack-8', 2, ${new Date(Date.now() + 365 * DAY)},
+    values (${client.id}, 'pack-8', 2, 60, ${new Date(Date.now() + 365 * DAY)},
       17000, ${`cs_${randomUUID()}`})
     returning id`;
   await sql`

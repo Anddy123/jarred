@@ -75,6 +75,7 @@ async function buy(
       clientId,
       serviceId: "pack-8",
       sessions: 8,
+      minutes: 60,
       expiresAt: new Date(Date.now() + 60 * DAY),
       amountPaidCents: 68000,
       stripeCheckoutSessionId: `cs_${randomUUID()}`,
@@ -177,14 +178,14 @@ describe("booking a session that is already paid for", () => {
     expect(await remaining(client.id)).toBe(7);
   });
 
-  test("the length comes from the service that was bought", async () => {
+  test("the length is the one sold, whatever the service says now", async () => {
     const client = await signIn();
     await getDb()
       .update(services)
-      .set({ minutes: 90, live: false })
+      .set({ minutes: 30, live: false })
       .where(eq(services.id, "semi-private"));
     try {
-      await buy(client.id, { serviceId: "semi-private" });
+      await buy(client.id, { serviceId: "semi-private", minutes: 90 });
       const [startsAt] = await openSlots(90);
       expect(await bookSession({ startsAt })).toMatchObject({
         ok: true,

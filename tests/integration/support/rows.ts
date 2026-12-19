@@ -7,7 +7,8 @@ import { getDb, schema } from "@/db";
 const { bookings, purchases, subscriptions } = schema;
 const HOUR = 60 * 60 * 1000;
 export const now = new Date("2027-01-10T12:00:00Z");
-export const inHours = (hours: number) => new Date(now.getTime() + hours * HOUR);
+export const inHours = (hours: number) =>
+  new Date(now.getTime() + hours * HOUR);
 
 let nextSlot = 0;
 
@@ -34,6 +35,7 @@ export async function buy(
       clientId,
       serviceId: "pack-8",
       sessions: 8,
+      minutes: 60,
       expiresAt: inHours(60 * 24),
       amountPaidCents: 68000,
       stripeCheckoutSessionId: `cs_${randomUUID()}`,

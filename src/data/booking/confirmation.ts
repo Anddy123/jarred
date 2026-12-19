@@ -71,6 +71,7 @@ export async function getConfirmation(
       booking: services.booking,
       priceCents: services.priceCents,
       paidCents: purchases.amountPaidCents,
+      firstPaymentCents: subscriptions.firstPaymentCents,
     })
     .from(bookings)
     .innerJoin(services, eq(bookings.serviceId, services.id))
@@ -95,6 +96,6 @@ export async function getConfirmation(
     minutes: (row.endsAt.getTime() - row.startsAt.getTime()) / 60_000,
     dayLabel: day,
     timeLabel: time,
-    amountCents: row.paidCents ?? row.priceCents,
+    amountCents: row.paidCents ?? row.firstPaymentCents ?? row.priceCents,
   };
 }
