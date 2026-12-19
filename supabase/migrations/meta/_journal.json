@@ -71,6 +71,13 @@
       "when": 1797497742663,
       "tag": "0009_pack_expiry_note",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1797659585392,
+      "tag": "0010_sold_terms",
+      "breakpoints": true
     }
   ]
 }

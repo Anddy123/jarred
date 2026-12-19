@@ -51,6 +51,7 @@ export async function recordPurchase(
       clientId,
       serviceId: service.id,
       sessions: service.sessions,
+      minutes: service.minutes,
       expiresAt: expiryOf(service, now),
       amountPaidCents: session.amount_total ?? 0,
       stripeCheckoutSessionId: session.id,

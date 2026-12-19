@@ -48,6 +48,7 @@ async function buy(
       clientId,
       serviceId: "pack-8",
       sessions: 8,
+      minutes: 60,
       expiresAt: inDays(60),
       amountPaidCents: 68000,
       stripeCheckoutSessionId: `cs_${randomUUID()}`,

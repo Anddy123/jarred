@@ -11,9 +11,9 @@ async function giveSession(userId: string) {
   await sql`update clients set name = 'Riley Quinn', phone = '6025550100'
     where user_id = ${userId}`;
   await sql`
-    insert into purchases (client_id, service_id, sessions, expires_at,
+    insert into purchases (client_id, service_id, sessions, minutes, expires_at,
       amount_paid_cents, stripe_checkout_session_id)
-    select id, 'pack-8', 1, now() + interval '60 days', 68000,
+    select id, 'pack-8', 1, 60, now() + interval '60 days', 68000,
       ${`cs_${randomUUID()}`}
     from clients where user_id = ${userId}`;
   await sql.end();

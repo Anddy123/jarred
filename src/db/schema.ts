@@ -219,6 +219,8 @@ export const purchases = pgTable(
       .notNull()
       .references(() => services.id),
     sessions: integer("sessions").notNull(),
+    /** How long one session is, as sold. The service may have changed since. */
+    minutes: integer("minutes").notNull(),
     /** Null means the sessions never expire. */
     expiresAt: timestamp("expires_at", { withTimezone: true }),
     /** What was actually charged, after any discount. */
@@ -314,6 +316,11 @@ export const subscriptions = pgTable(
     stripeSubscriptionId: text("stripe_subscription_id").notNull().unique(),
     stripeCustomerId: text("stripe_customer_id").notNull(),
     stripeCheckoutSessionId: text("stripe_checkout_session_id").unique(),
+    /**
+     * What Checkout charged for the first month, after any discount. Null until
+     * checkout.session.completed, and on rows older than this column.
+     */
+    firstPaymentCents: integer("first_payment_cents"),
     /** As Stripe sends it. Not checked, so a new status can't block events. */
     status: text("status").notNull(),
     currentPeriodEnd: timestamp("current_period_end", { withTimezone: true }),

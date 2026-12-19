@@ -32,7 +32,7 @@ async function readBalances(
       clientId: purchases.clientId,
       serviceId: purchases.serviceId,
       serviceName: services.name,
-      minutes: services.minutes,
+      minutes: purchases.minutes,
       status: purchases.status,
       sessions: purchases.sessions,
       expiresAt: purchases.expiresAt,

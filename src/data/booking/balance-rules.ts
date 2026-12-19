@@ -7,7 +7,7 @@ export interface PurchaseBalance {
   /** What was bought: a session booked with this credit is one of these. */
   serviceId: string;
   serviceName: string;
-  /** How long one of its sessions is. */
+  /** How long one of its sessions is, as sold. */
   minutes: number;
   status: "active" | "refunded";
   /** Sessions bought. */

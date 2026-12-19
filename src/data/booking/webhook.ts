@@ -103,7 +103,11 @@ async function applyPaidCheckout(
     return [];
   }
   const { booking } = row;
-  const service = serviceAsSold(rowToService(row.service), session.metadata);
+  const service = {
+    ...serviceAsSold(rowToService(row.service), session.metadata),
+    // The hold was made for the length on sale when checkout started.
+    minutes: minutesOf(booking),
+  };
   const handler = checkoutHandlerFor(service.type);
   if (!handler) throw new Error(`No checkout handler for ${service.type}`);
 
@@ -150,6 +154,9 @@ async function applyPaidCheckout(
   ];
 }
 
+const minutesOf = (booking: { startsAt: Date; endsAt: Date }) =>
+  (booking.endsAt.getTime() - booking.startsAt.getTime()) / 60_000;
+
 /** Whether a paid booking can have its slot. */
 async function keepSlot(
   tx: Tx,
@@ -167,7 +174,7 @@ async function keepSlot(
   await expireDeadHolds(tx, now);
   return slotIsOpen(tx, booking.startsAt, {
     now: booking.createdAt,
-    minutes: (booking.endsAt.getTime() - booking.startsAt.getTime()) / 60_000,
+    minutes: minutesOf(booking),
     excludeBookingId: booking.id,
   });
 }
