@@ -1,0 +1,6 @@
+.agents
+.claude
+.next
+pnpm-lock.yaml
+skills-lock.json
+AGENTS.md

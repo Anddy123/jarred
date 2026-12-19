@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Book and pay</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&family=Big+Shoulders+Display:wght@700;800;900&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#0D0D0B}
+a{color:#EDE8DF;text-decoration:none}a:hover{color:#FFFFFF}
+.d{font-family:'Big Shoulders Display',sans-serif;text-transform:uppercase;line-height:0.9}
+.m{font-family:'JetBrains Mono',monospace;font-size:12px;letter-spacing:0.08em;text-transform:uppercase}
+input,select{font:inherit;color:#EDE8DF;background:#0D0D0B;border:1px solid #3A3A33;border-radius:2px;padding:14px;width:100%;box-sizing:border-box}
+input::placeholder{color:#77736A}
+button{font:inherit;cursor:pointer}button:disabled{opacity:0.35;cursor:not-allowed}
+:root{--eo:cubic-bezier(0.23,1,0.32,1)}
+button,a{transition:transform 160ms var(--eo),background-color 180ms ease,border-color 180ms ease,color 180ms ease,opacity 180ms ease}
+button:not(:disabled):active,a:active{transform:scale(0.97)}
+input,select{transition:border-color 160ms ease}input:focus,select:focus{outline:none;border-color:#FF5A1F}
+@keyframes up{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+@keyframes pop{from{opacity:0;transform:scale(0.9)}to{opacity:1;transform:none}}@keyframes dr{to{stroke-dashoffset:0}}
+main h1,main h1+p{animation:up 420ms var(--eo) both}main h1+p{animation-delay:40ms}
+.stg>*{animation:up 380ms var(--eo) both}.stg>*:nth-child(2){animation-delay:40ms}.stg>*:nth-child(3){animation-delay:80ms}.stg>*:nth-child(4){animation-delay:120ms}.stg>*:nth-child(5){animation-delay:160ms}.stg>*:nth-child(n+6){animation-delay:200ms}
+.cp{animation:pop 420ms var(--eo) both}.ck{stroke-dasharray:24;stroke-dashoffset:24;animation:dr 420ms 240ms var(--eo) forwards}
+@media (prefers-reduced-motion:reduce){main h1,main h1+p,.stg>*,.cp{animation:none}.ck{animation:none;stroke-dashoffset:0}button:active,a:active{transform:none}}
+</style>
+</helmet>
+<div style="background:#0D0D0B;color:#EDE8DF;font-family:Archivo,sans-serif;min-height:100vh">
+
+<header style="border-bottom:1px solid #2A2A25">
+<div style="max-width:1200px;margin:0 auto;padding:16px clamp(20px,4vw,48px);display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap">
+<a href="Main.dc.html" class="d" style="font-size:28px;font-weight:900">[Brand]<span style="color:{{accent}}">.</span></a>
+<ol aria-label="Booking steps" style="margin:0;padding:0;list-style:none;display:flex;gap:24px;flex-wrap:wrap">
+<sc-for list="{{steps}}" as="s" hint-placeholder-count="3">
+<li class="m" style="color:{{s.color}}">{{s.label}}</li>
+</sc-for>
+</ol>
+<a href="Main.dc.html" style="font-size:14px;color:#A39E93;padding:12px 0">← Back to site</a>
+</div>
+</header>
+
+<div style="max-width:1200px;margin:0 auto;padding:56px clamp(20px,4vw,48px) 96px;display:flex;flex-wrap:wrap;gap:40px;align-items:flex-start">
+<main style="flex:999 1 560px;min-width:0">
+
+<sc-if value="{{isStep1}}" hint-placeholder-val="{{ true }}">
+<h1 class="d" style="margin:0 0 12px;font-size:clamp(48px,6vw,80px);font-weight:900">What are we booking?</h1>
+<p style="margin:0 0 36px;font-size:17px;color:#A39E93">New here? Start with an assessment — it sets up your plan.</p>
+<div class="stg" style="display:flex;flex-direction:column;gap:12px">
+<sc-for list="{{services}}" as="sv" hint-placeholder-count="5">
+<button type="button" onClick="{{sv.pick}}" aria-pressed="{{sv.selected}}" style="text-align:left;background:{{sv.bg}};border:1px solid {{sv.border}};color:#EDE8DF;padding:24px;border-radius:2px;display:flex;justify-content:space-between;align-items:center;gap:20px;flex-wrap:wrap">
+<span style="display:flex;flex-direction:column;gap:6px;min-width:0">
+<span style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span style="font-size:19px;font-weight:700">{{sv.name}}</span><span class="m" style="color:{{accent}}">{{sv.tag}}</span></span>
+<span style="font-size:15px;color:#A39E93">{{sv.desc}}</span>
+</span>
+<span style="text-align:right"><span style="display:block;font-size:20px;font-weight:700">{{sv.price}}</span><span class="m" style="color:#A39E93">{{sv.unit}}</span></span>
+</button>
+</sc-for>
+</div>
+</sc-if>
+
+<sc-if value="{{isStep2}}" hint-placeholder-val="{{ false }}">
+<h1 class="d" style="margin:0 0 12px;font-size:clamp(48px,6vw,80px);font-weight:900">Pick a time</h1>
+<p style="margin:0 0 36px;font-size:17px;color:#A39E93">All times Arizona time (MST). Early slots fill first in summer.</p>
+<div class="m" style="color:#A39E93;margin-bottom:12px">December 2026</div>
+<div class="stg" style="display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px">
+<sc-for list="{{days}}" as="dy" hint-placeholder-count="7">
+<button type="button" onClick="{{dy.pick}}" aria-pressed="{{dy.selected}}" style="background:{{dy.bg}};color:{{dy.fg}};border:1px solid {{dy.border}};padding:14px 4px;border-radius:2px;display:flex;flex-direction:column;align-items:center;gap:6px">
+<span class="m">{{dy.dow}}</span><span class="d" style="font-size:32px;font-weight:800">{{dy.num}}</span>
+</button>
+</sc-for>
+</div>
+<div class="m" style="color:#A39E93;margin:36px 0 12px">Available on {{dayLabel}}</div>
+<div class="stg" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:8px">
+<sc-for list="{{times}}" as="tm" hint-placeholder-count="8">
+<button type="button" onClick="{{tm.pick}}" disabled="{{tm.taken}}" aria-pressed="{{tm.selected}}" style="background:{{tm.bg}};color:{{tm.fg}};border:1px solid {{tm.border}};padding:16px 8px;border-radius:2px;font-weight:600;font-size:15px;text-decoration:{{tm.strike}}">{{tm.label}}</button>
+</sc-for>
+</div>
+</sc-if>
+
+<sc-if value="{{isStep3}}" hint-placeholder-val="{{ false }}">
+<h1 class="d" style="margin:0 0 12px;font-size:clamp(48px,6vw,80px);font-weight:900">Your details</h1>
+<p style="margin:0 0 36px;font-size:17px;color:#A39E93">We'll create your client login with this email.</p>
+<div class="stg" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px">
+<label style="display:flex;flex-direction:column;gap:8px"><span class="m" style="color:#A39E93">Full name</span><input type="text" autocomplete="name" placeholder="Jordan Smith"></label>
+<label style="display:flex;flex-direction:column;gap:8px"><span class="m" style="color:#A39E93">Email</span><input type="email" autocomplete="email" placeholder="you@email.com"></label>
+<label style="display:flex;flex-direction:column;gap:8px"><span class="m" style="color:#A39E93">Phone</span><input type="tel" autocomplete="tel" placeholder="(602) 555-0100"></label>
+<label style="display:flex;flex-direction:column;gap:8px"><span class="m" style="color:#A39E93">Main goal</span><select><option>Build strength</option><option>Lose fat</option><option>Move without pain</option><option>Sport performance</option></select></label>
+</div>
+<label style="display:flex;flex-direction:column;gap:8px;margin-top:16px"><span class="m" style="color:#A39E93">Injuries or anything I should know (optional)</span><input type="text" placeholder="e.g. old knee injury, desk job"></label>
+
+<div style="margin-top:40px;border:1px solid #2A2A25;background:#161613;padding:28px">
+<div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:20px">
+<span style="font-size:19px;font-weight:700">Payment</span>
+<span class="m" style="color:#A39E93;display:flex;gap:8px;align-items:center"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="11" width="16" height="10" rx="1"></rect><path d="M8 11V7a4 4 0 0 1 8 0v4"></path></svg>Secured by Stripe</span>
+</div>
+<label style="display:flex;flex-direction:column;gap:8px"><span class="m" style="color:#A39E93">Card number</span><input type="text" inputmode="numeric" autocomplete="cc-number" placeholder="1234 1234 1234 1234"></label>
+<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:16px">
+<label style="display:flex;flex-direction:column;gap:8px"><span class="m" style="color:#A39E93">Expiry</span><input type="text" autocomplete="cc-exp" placeholder="MM / YY"></label>
+<label style="display:flex;flex-direction:column;gap:8px"><span class="m" style="color:#A39E93">CVC</span><input type="text" inputmode="numeric" autocomplete="cc-csc" placeholder="123"></label>
+</div>
+<label style="display:flex;gap:12px;align-items:flex-start;margin-top:20px;font-size:14px;line-height:1.5;color:#C9C3B8"><input type="checkbox" style="width:20px;height:20px;padding:0;margin:0;flex:none;accent-color:{{accent}}">I agree to the [24]-hour cancellation policy and liability waiver.</label>
+</div>
+</sc-if>
+
+<sc-if value="{{isStep4}}" hint-placeholder-val="{{ false }}">
+<div style="border:1px solid {{accent}};padding:clamp(28px,5vw,56px)">
+<div class="cp" style="width:56px;height:56px;border-radius:50%;background:{{accent}};display:flex;align-items:center;justify-content:center"><svg aria-hidden="true" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#0D0D0B" stroke-width="3"><path class="ck" d="M5 12l5 5L20 7"></path></svg></div>
+<h1 class="d" style="margin:28px 0 12px;font-size:clamp(56px,7vw,96px);font-weight:900">You're booked.</h1>
+<p style="margin:0;font-size:18px;line-height:1.6;color:#C9C3B8;max-width:520px">{{serviceName}} · {{dayLabel}} at {{timeLabel}}. A confirmation and calendar invite are on the way to your inbox.</p>
+<div style="display:flex;gap:12px;flex-wrap:wrap;margin-top:32px">
+<a href="Portal.dc.html" style="padding:16px 24px;background:{{accent}};color:#0D0D0B;font-weight:700;border-radius:2px">Open your client portal →</a>
+<a href="#" style="padding:16px 24px;border:1px solid #3A3A33;font-weight:600;border-radius:2px">Add to calendar</a>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{showNav}}" hint-placeholder-val="{{ true }}">
+<div style="display:flex;justify-content:space-between;gap:12px;margin-top:40px;padding-top:24px;border-top:1px solid #2A2A25">
+<button type="button" onClick="{{back}}" disabled="{{noBack}}" style="background:none;border:1px solid #3A3A33;color:#EDE8DF;padding:16px 24px;border-radius:2px;font-weight:600">Back</button>
+<button type="button" onClick="{{next}}" disabled="{{cantNext}}" style="background:{{accent}};border:0;color:#0D0D0B;padding:16px 28px;border-radius:2px;font-weight:700;font-size:16px">{{nextLabel}}</button>
+</div>
+</sc-if>
+</main>
+
+<aside style="flex:1 1 320px;min-width:0;border:1px solid #2A2A25;background:#161613;padding:28px;position:relative">
+<div class="m" style="color:#A39E93">Summary</div>
+<div class="d" style="font-size:36px;font-weight:800;margin:14px 0 24px">{{serviceName}}</div>
+<dl style="margin:0;display:flex;flex-direction:column;font-size:15px">
+<div style="display:flex;justify-content:space-between;gap:12px;padding:14px 0;border-top:1px solid #2A2A25"><dt style="color:#A39E93">Date</dt><dd style="margin:0;font-weight:600">{{dayLabel}}</dd></div>
+<div style="display:flex;justify-content:space-between;gap:12px;padding:14px 0;border-top:1px solid #2A2A25"><dt style="color:#A39E93">Time</dt><dd style="margin:0;font-weight:600">{{timeLabel}}</dd></div>
+<div style="display:flex;justify-content:space-between;gap:12px;padding:14px 0;border-top:1px solid #2A2A25"><dt style="color:#A39E93">Where</dt><dd style="margin:0;font-weight:600;text-align:right">{{where}}</dd></div>
+<div style="display:flex;justify-content:space-between;gap:12px;padding:18px 0 0;border-top:1px solid #3A3A33;font-size:18px"><dt style="font-weight:700">Total</dt><dd style="margin:0;font-weight:700">{{servicePrice}}</dd></div>
+</dl>
+<p style="margin:24px 0 0;font-size:13px;line-height:1.5;color:#8A857B">Free rescheduling up to [24] hours before your session from your client portal.</p>
+</aside>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#FF5A1F","options":["#FF5A1F","#E8FF3A","#4DA3FF","#F2B134"]},"$preview":{"width":1440,"height":1100}}'>
+class Component extends DCLogic {
+constructor(props) {
+super(props);
+this.state = { step: 1, service: 'assess', day: 1, time: null };
+}
+renderVals() {
+const accent = this.props.accent ?? '#FF5A1F';
+const st = this.state;
+const S = [
+{ id: 'assess', name: 'Assessment session', tag: 'Start here', desc: '60 min · movement screen, goals, baseline lifts', price: '[Price]', unit: 'one time', where: '[Gym name], Phoenix' },
+{ id: 'one', name: '1:1 Training session', tag: '', desc: '60 min · private, in-person', price: '[Price]', unit: 'per session', where: '[Gym name], Phoenix' },
+{ id: 'pack', name: '8-session pack', tag: 'Most popular', desc: 'Book your first session now, schedule the rest in your portal', price: '[Price]', unit: '8 sessions', where: '[Gym name], Phoenix' },
+{ id: 'group', name: 'Semi-private session', tag: '', desc: '60 min · groups of 2–4', price: '[Price]', unit: 'per person', where: '[Gym name], Phoenix' },
+{ id: 'online', name: 'Online coaching', tag: '', desc: 'Kick-off video call, then weekly programming', price: '[Price]', unit: 'per month', where: 'Video call' }
+];
+const sel = S.find((s) => s.id === st.service) || S[0];
+const services = S.map((s) => ({ ...s, selected: s.id === st.service, bg: s.id === st.service ? '#1C1C18' : '#0D0D0B', border: s.id === st.service ? accent : '#2A2A25', pick: () => this.setState({ service: s.id }) }));
+const D = [['Mon', 15], ['Tue', 16], ['Wed', 17], ['Thu', 18], ['Fri', 19], ['Sat', 20], ['Sun', 21]];
+const days = D.map((d, i) => { const on = i === st.day; return { dow: d[0], num: d[1], selected: on, bg: on ? accent : '#0D0D0B', fg: on ? '#0D0D0B' : '#EDE8DF', border: on ? accent : '#2A2A25', pick: () => this.setState({ day: i, time: null }) }; });
+const T = ['5:00 AM', '5:30 AM', '6:30 AM', '7:30 AM', '12:00 PM', '4:30 PM', '5:30 PM', '6:30 PM'];
+const takenIdx = [[1, 4], [0, 6], [2, 5], [1, 7], [3], [4, 5, 6, 7], [0, 1, 2, 3, 4]][st.day] || [];
+const times = T.map((t, i) => { const taken = takenIdx.indexOf(i) > -1; const on = st.time === t; return { label: t, taken, selected: on, bg: on ? accent : '#0D0D0B', fg: on ? '#0D0D0B' : '#EDE8DF', border: on ? accent : '#2A2A25', strike: taken ? 'line-through' : 'none', pick: () => this.setState({ time: t }) }; });
+const labels = ['01 Service', '02 Time', '03 Details & pay'];
+const steps = labels.map((l, i) => ({ label: l, color: st.step >= 4 ? '#A39E93' : (i + 1 === st.step ? accent : (i + 1 < st.step ? '#EDE8DF' : '#77736A')) }));
+const dd = D[st.day];
+return {
+accent, services, days, times, steps,
+isStep1: st.step === 1, isStep2: st.step === 2, isStep3: st.step === 3, isStep4: st.step === 4,
+showNav: st.step < 4, noBack: st.step === 1,
+cantNext: st.step === 2 && !st.time,
+nextLabel: st.step === 3 ? 'Pay ' + sel.price + ' & book' : 'Continue',
+next: () => this.setState({ step: Math.min(4, st.step + 1) }),
+back: () => this.setState({ step: Math.max(1, st.step - 1) }),
+serviceName: sel.name, servicePrice: sel.price, where: sel.where,
+dayLabel: dd[0] + ', Dec ' + dd[1], timeLabel: st.time || '—'
+};
+}
+}
+</script>
+</body>
+</html>

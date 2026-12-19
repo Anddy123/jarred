@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Coach admin — site content</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&family=Big+Shoulders+Display:wght@700;800;900&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#0D0D0B}
+a{color:#EDE8DF;text-decoration:none}
+.d{font-family:'Big Shoulders Display',sans-serif;text-transform:uppercase;line-height:0.9}
+.m{font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:0.08em;text-transform:uppercase}
+textarea{font:inherit;font-size:15px;line-height:1.5;color:#EDE8DF;background:#0D0D0B;border:1px solid #3A3A33;border-radius:2px;padding:12px;width:100%;box-sizing:border-box;resize:vertical}
+button{font:inherit;cursor:pointer}
+:root{--eo:cubic-bezier(0.23,1,0.32,1)}
+button,a{transition:transform 160ms var(--eo),background-color 180ms ease,border-color 200ms ease,color 180ms ease}
+button:active{transform:scale(0.97)}
+textarea{transition:border-color 160ms ease}textarea:focus{outline:none;border-color:#FF5A1F}
+@keyframes up{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}.ed>*{animation:up 300ms var(--eo) both}.ed>*:nth-child(2){animation-delay:40ms}.ed>*:nth-child(n+3){animation-delay:80ms}
+@media (hover:hover) and (pointer:fine){aside nav a:hover{color:#EDE8DF}}
+@media (prefers-reduced-motion:reduce){button:active{transform:none}.ed>*{animation:none}}
+</style>
+</helmet>
+<div style="background:#0D0D0B;color:#EDE8DF;font-family:Archivo,sans-serif;min-height:100vh;display:flex;flex-wrap:wrap">
+
+<aside style="flex:1 1 220px;box-sizing:border-box;background:#0A0A08;border-right:1px solid #2A2A25;padding:24px 14px;display:flex;flex-direction:column;gap:24px">
+<div style="display:flex;align-items:center;justify-content:space-between;padding:0 10px"><span class="d" style="font-size:26px;font-weight:900">[Brand]<span style="color:{{accent}}">.</span></span><span class="m" style="color:#A39E93;border:1px solid #3A3A33;padding:3px 6px">Coach</span></div>
+<nav aria-label="Admin" style="display:flex;flex-direction:column;gap:2px;font-size:15px;font-weight:500">
+<a href="#" style="padding:11px 10px;color:#A39E93">Dashboard</a>
+<a href="#" style="padding:11px 10px;color:#A39E93">Bookings</a>
+<a href="#" style="padding:11px 10px;color:#A39E93">Clients</a>
+<a href="#" style="padding:11px 10px;color:#A39E93">Workout plans</a>
+<a href="AdminPricing.dc.html" style="padding:11px 10px;color:#A39E93">Pricing &amp; packages</a>
+<a href="AdminAvailability.dc.html" style="padding:11px 10px;color:#A39E93">Availability</a>
+<a href="AdminContent.dc.html" aria-current="page" style="padding:11px 10px;background:#1C1C18;color:{{accent}}">Site content</a>
+<a href="#" style="padding:11px 10px;color:#A39E93">Payments &amp; payouts</a>
+<a href="#" style="padding:11px 10px;color:#A39E93">Settings</a>
+</nav>
+<a href="Main.dc.html" style="margin-top:auto;padding:11px 10px;font-size:14px;color:#A39E93">View live site ↗</a>
+</aside>
+
+<main style="flex:999 1 560px;min-width:0;padding:32px clamp(20px,3vw,40px) 64px;box-sizing:border-box">
+<div style="display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap">
+<div><div class="m" style="color:#A39E93">Website</div><h1 class="d" style="margin:8px 0 0;font-size:56px;font-weight:900">Site content</h1></div>
+<div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap"><span class="m" style="color:{{statusColor}}">{{status}}</span><button type="button" onClick="{{publish}}" style="padding:14px 24px;background:{{accent}};border:0;color:#0D0D0B;border-radius:2px;font-weight:700">Publish changes</button></div>
+</div>
+
+<div role="tablist" aria-label="Sections" style="display:flex;gap:4px;flex-wrap:wrap;margin:28px 0 24px;border-bottom:1px solid #2A2A25">
+<sc-for list="{{tabs}}" as="tb" hint-placeholder-count="6">
+<button type="button" role="tab" aria-selected="{{tb.on}}" onClick="{{tb.pick}}" style="background:none;border:0;border-bottom:2px solid {{tb.line}};color:{{tb.fg}};padding:14px 16px;font-weight:600;font-size:15px;margin-bottom:-1px">{{tb.name}}</button>
+</sc-for>
+</div>
+
+<div style="display:flex;flex-wrap:wrap;gap:24px;align-items:flex-start">
+<section aria-label="Edit section" style="flex:3 1 440px;min-width:0">
+<div class="ed" style="display:flex;flex-direction:column;gap:18px">
+<sc-for list="{{fields}}" as="f" hint-placeholder-count="3">
+<label style="display:flex;flex-direction:column;gap:8px"><span style="display:flex;justify-content:space-between;gap:12px"><span class="m" style="color:#A39E93">{{f.label}}</span><span class="m" style="color:{{f.countColor}}">{{f.count}}</span></span><textarea rows="{{f.rows}}" maxlength="{{f.max}}" value="{{f.value}}" onChange="{{f.set}}"></textarea></label>
+</sc-for>
+<div style="display:flex;flex-direction:column;gap:8px"><span class="m" style="color:#A39E93">Photo</span>
+<div data-picture-slot style="width:100%;aspect-ratio:16 / 9;background:#1C1C18;border:1px dashed #3A3A33;display:flex;align-items:center;justify-content:center;color:#8A857B;font-size:14px">Drop a photo · auto-cropped and compressed</div></div>
+</div>
+<p style="margin:20px 0 0;font-size:13px;line-height:1.5;color:#8A857B">Character limits keep the layout from breaking on phones. Need a new section or a layout change? That one goes to your developer.</p>
+</section>
+
+<section aria-label="Preview" style="flex:2 1 320px;min-width:0">
+<div style="display:flex;justify-content:space-between;gap:12px;margin-bottom:10px"><span class="m" style="color:#A39E93">Preview · phone</span><span class="m" style="color:#A39E93">{{tabName}}</span></div>
+<div style="max-width:360px;border:1px solid #2A2A25;border-radius:20px;padding:28px 22px;background:#0D0D0B">
+<p class="m" style="margin:0 0 16px;color:{{accent}}">{{p.kicker}}</p>
+<div class="d" style="font-size:48px;font-weight:900;white-space:pre-line">{{p.title}}</div>
+<p style="margin:18px 0 0;font-size:15px;line-height:1.55;color:#C9C3B8">{{p.body}}</p>
+<span style="display:inline-block;margin-top:22px;padding:14px 20px;background:{{accent}};color:#0D0D0B;font-weight:700;border-radius:2px">{{p.cta}}</span>
+</div>
+</section>
+</div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#FF5A1F","options":["#FF5A1F","#E8FF3A","#4DA3FF","#F2B134"]},"$preview":{"width":1440,"height":1100}}'>
+class Component extends DCLogic {
+constructor(props) {
+super(props);
+this.state = { tab: 0, saved: true, sections: [
+{ name: 'Hero', kicker: 'Personal training · Phoenix, AZ + online', fields: [
+{ label: 'Headline', value: 'Train with a plan.\nNot a guess.', max: 40, rows: 2 },
+{ label: 'Subheadline', value: '1:1 coaching in Phoenix and online programming built around your body, your schedule and your goal.', max: 180, rows: 3 },
+{ label: 'Button text', value: 'Book your first session', max: 28, rows: 1 } ] },
+{ name: 'About', kicker: 'Meet your coach', fields: [
+{ label: 'Your name', value: '[Trainer name]', max: 30, rows: 1 },
+{ label: 'Bio', value: 'Who you train, why you started, and what makes your approach different.', max: 400, rows: 5 },
+{ label: 'Credentials (comma separated)', value: '[Certification], [Specialty], CPR / AED', max: 120, rows: 1 } ] },
+{ name: 'Results', kicker: 'Client results', fields: [
+{ label: 'Result headline', value: '[Result, e.g. weight or lift]', max: 24, rows: 1 },
+{ label: 'Client quote', value: 'One or two sentences in the client’s own words.', max: 220, rows: 3 },
+{ label: 'Client name · program', value: '[Client name] · 1:1 Training', max: 40, rows: 1 } ] },
+{ name: 'FAQ', kicker: 'Questions', fields: [
+{ label: 'Question', value: 'Do I need to be in shape to start?', max: 80, rows: 1 },
+{ label: 'Answer', value: 'No. Your first session is an assessment, and the plan starts from where you are today.', max: 300, rows: 3 } ] },
+{ name: 'Policies', kicker: 'Policies', fields: [
+{ label: 'Cancellation policy', value: 'Reschedule or cancel up to 24 hours before. Later cancellations use the session.', max: 300, rows: 3 },
+{ label: 'Pack expiry note', value: 'Packs expire 60 days after purchase.', max: 120, rows: 2 } ] },
+{ name: 'Contact', kicker: 'Get in touch', fields: [
+{ label: 'Gym name & area', value: '[Gym name], [Area], Phoenix', max: 60, rows: 1 },
+{ label: 'Instagram handle', value: '@[handle]', max: 30, rows: 1 } ] }
+] };
+}
+renderVals() {
+const accent = this.props.accent ?? '#FF5A1F';
+const st = this.state;
+const sec = st.sections[st.tab];
+const tabs = st.sections.map((s, i) => ({ name: s.name, on: i === st.tab, line: i === st.tab ? accent : 'transparent', fg: i === st.tab ? '#EDE8DF' : '#A39E93', pick: () => this.setState({ tab: i }) }));
+const fields = sec.fields.map((f, fi) => { const n = f.value.length; return { ...f, count: n + ' / ' + f.max, countColor: n > f.max * 0.9 ? '#F2B134' : '#77736A',
+set: (e) => { const sections = st.sections.slice(); const fl = sec.fields.slice(); fl[fi] = { ...f, value: e.target.value }; sections[st.tab] = { ...sec, fields: fl }; this.setState({ sections, saved: false }); } }; });
+const v = sec.fields.map((f) => f.value);
+const p = { kicker: sec.kicker, title: v[0], body: v[1] || '', cta: sec.name === 'Hero' ? v[2] : 'Book a session' };
+return { accent, tabs, fields, p, tabName: sec.name, status: st.saved ? 'Live' : 'Draft · not published', statusColor: st.saved ? '#3DDC84' : '#F2B134', publish: () => this.setState({ saved: true }) };
+}
+}
+</script>
+</body>
+</html>

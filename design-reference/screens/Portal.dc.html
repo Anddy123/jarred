@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Client portal — today</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&family=Big+Shoulders+Display:wght@700;800;900&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#0D0D0B}
+a{color:#EDE8DF;text-decoration:none}a:hover{color:#FFFFFF}
+.d{font-family:'Big Shoulders Display',sans-serif;text-transform:uppercase;line-height:0.9}
+.m{font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:0.08em;text-transform:uppercase}
+button{font:inherit;cursor:pointer}
+:root{--eo:cubic-bezier(0.23,1,0.32,1)}
+button,a{transition:transform 140ms var(--eo),background-color 180ms ease,border-color 180ms ease,color 180ms ease}
+button:active,a:active{transform:scale(0.95)}
+.bar{transform-origin:left;transition:transform 420ms var(--eo)}
+@keyframes up{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.stg>*{animation:up 420ms var(--eo) both}.stg>*:nth-child(2){animation-delay:50ms}.stg>*:nth-child(3){animation-delay:100ms}.stg>*:nth-child(4){animation-delay:150ms}.stg>*:nth-child(n+5){animation-delay:200ms}
+@media (prefers-reduced-motion:reduce){.stg>*{animation:none}.bar{transition:none}button:active,a:active{transform:none}}
+</style>
+</helmet>
+<div style="width:390px;height:844px;background:#0D0D0B;color:#EDE8DF;font-family:Archivo,sans-serif;display:flex;flex-direction:column;box-sizing:border-box">
+<div class="stg" style="flex:1;overflow-y:auto;padding:28px 20px 20px">
+
+<div style="display:flex;justify-content:space-between;align-items:center">
+<div><div class="m" style="color:#A39E93">Week 3 of 12</div><div style="font-size:22px;font-weight:700;margin-top:6px">Morning, [Name]</div></div>
+<div aria-hidden="true" style="width:44px;height:44px;border-radius:50%;background:#1C1C18;border:1px solid #2A2A25;display:flex;align-items:center;justify-content:center;font-weight:700;color:{{accent}}">JS</div>
+</div>
+
+<div style="display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin-top:24px">
+<sc-for list="{{week}}" as="w" hint-placeholder-count="7">
+<div style="display:flex;flex-direction:column;align-items:center;gap:8px;padding:10px 0;border:1px solid {{w.border}};border-radius:2px">
+<span class="m" style="color:#A39E93">{{w.d}}</span>
+<span aria-hidden="true" style="width:8px;height:8px;border-radius:50%;background:{{w.dot}}"></span>
+</div>
+</sc-for>
+</div>
+
+<div style="margin-top:24px;border:1px solid #2A2A25;background:#161613;padding:20px">
+<div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px"><span class="m" style="color:#A39E93">Today · Day 2</span><span class="m" style="color:{{accent}}">{{doneCount}} / {{totalSets}} sets</span></div>
+<h1 class="d" style="margin:10px 0 14px;font-size:38px;font-weight:800">Lower body — Strength</h1>
+<div style="height:4px;background:#2A2A25;overflow:hidden"><div class="bar" style="height:4px;width:100%;transform:scaleX({{frac}});background:{{accent}}"></div></div>
+
+<sc-for list="{{exercises}}" as="ex" hint-placeholder-count="4">
+<div style="padding:16px 0;border-bottom:1px solid #2A2A25">
+<div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px">
+<span style="font-size:16px;font-weight:700">{{ex.name}}</span>
+<span class="m" style="color:#A39E93">{{ex.target}}</span>
+</div>
+<div style="font-size:13px;color:#8A857B;margin-top:4px">{{ex.cue}}</div>
+<div style="display:flex;gap:6px;margin-top:12px;flex-wrap:wrap">
+<sc-for list="{{ex.sets}}" as="s" hint-placeholder-count="3">
+<button type="button" onClick="{{s.toggle}}" aria-pressed="{{s.done}}" aria-label="{{s.aria}}" style="min-width:56px;height:44px;border-radius:2px;border:1px solid {{s.border}};background:{{s.bg}};color:{{s.fg}};font-weight:700;font-size:14px">{{s.label}}</button>
+</sc-for>
+</div>
+</div>
+</sc-for>
+</div>
+
+<div style="margin-top:16px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px">
+<div style="border:1px solid #2A2A25;padding:16px">
+<div class="m" style="color:#A39E93">Next session</div>
+<div style="font-size:16px;font-weight:700;margin-top:8px">Thu, Dec 18</div>
+<div style="font-size:14px;color:#A39E93;margin-top:4px">5:30 AM · In-person</div>
+<a href="Book.dc.html" style="display:inline-block;margin-top:10px;padding:6px 0;font-size:14px;font-weight:700;color:{{accent}}">Reschedule</a>
+</div>
+<div style="border:1px solid #2A2A25;padding:16px">
+<div class="m" style="color:#A39E93">Pack balance</div>
+<div style="margin-top:8px"><span class="d" style="font-size:34px;font-weight:900">5</span><span style="font-size:14px;color:#A39E93"> of 8 left</span></div>
+<a href="Book.dc.html" style="display:inline-block;margin-top:10px;padding:6px 0;font-size:14px;font-weight:700;color:{{accent}}">Buy more</a>
+</div>
+</div>
+</div>
+
+<nav aria-label="Portal" style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-top:1px solid #2A2A25;background:#0D0D0B;padding:8px 8px 20px">
+<a href="#" aria-current="page" style="display:flex;flex-direction:column;align-items:center;gap:6px;padding:8px 0;color:{{accent}}"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 7v10M18 7v10M3 10v4M21 10v4M6 12h12"></path></svg><span class="m">Today</span></a>
+<a href="#" style="display:flex;flex-direction:column;align-items:center;gap:6px;padding:8px 0;color:#A39E93"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="3" width="16" height="18" rx="1"></rect><path d="M8 8h8M8 12h8M8 16h5"></path></svg><span class="m">Plan</span></a>
+<a href="Book.dc.html" style="display:flex;flex-direction:column;align-items:center;gap:6px;padding:8px 0;color:#A39E93"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="16" rx="1"></rect><path d="M3 10h18M8 3v4M16 3v4"></path></svg><span class="m">Book</span></a>
+<a href="#" style="display:flex;flex-direction:column;align-items:center;gap:6px;padding:8px 0;color:#A39E93"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"></path></svg><span class="m">Progress</span></a>
+</nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#FF5A1F","options":["#FF5A1F","#E8FF3A","#4DA3FF","#F2B134"]},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+constructor(props) {
+super(props);
+this.state = { done: { '0-0': 1, '0-1': 1, '0-2': 1, '0-3': 1, '1-0': 1 } };
+}
+renderVals() {
+const accent = this.props.accent ?? '#FF5A1F';
+const done = this.state.done;
+const E = [
+{ name: 'Back squat', target: '4 × 6 · 185 lb', cue: 'Brace, sit between the hips, drive up', n: 4, reps: '6' },
+{ name: 'Romanian deadlift', target: '3 × 8 · 135 lb', cue: 'Soft knees, push hips back, flat back', n: 3, reps: '8' },
+{ name: 'Walking lunge', target: '3 × 12 · 40 lb', cue: 'Long stride, back knee kisses the floor', n: 3, reps: '12' },
+{ name: 'Plank', target: '3 × 45 s', cue: 'Squeeze glutes, ribs down', n: 3, reps: '45s' }
+];
+let total = 0, count = 0;
+const exercises = E.map((e, ei) => {
+const sets = [];
+for (let i = 0; i < e.n; i++) {
+const k = ei + '-' + i; const on = !!done[k]; total++; if (on) count++;
+sets.push({ label: on ? '✓' : e.reps, done: on, aria: e.name + ' set ' + (i + 1) + (on ? ', done' : ''), bg: on ? accent : '#0D0D0B', fg: on ? '#0D0D0B' : '#EDE8DF', border: on ? accent : '#3A3A33',
+toggle: () => { const nd = { ...this.state.done }; if (nd[k]) delete nd[k]; else nd[k] = 1; this.setState({ done: nd }); } });
+}
+return { ...e, sets };
+});
+const W = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
+const st = ['done', 'today', 'rest', 'session', 'plan', 'rest', 'rest'];
+const week = W.map((d, i) => ({ d, border: st[i] === 'today' ? accent : '#2A2A25', dot: st[i] === 'done' ? accent : (st[i] === 'rest' ? 'transparent' : (st[i] === 'today' ? '#EDE8DF' : '#5A564E')) }));
+return { accent, exercises, week, doneCount: count, totalSets: total, frac: (count / total).toFixed(3) };
+}
+}
+</script>
+</body>
+</html>

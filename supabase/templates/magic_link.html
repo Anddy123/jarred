@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en">
+  <body style="margin: 0; padding: 32px 20px; background: #0d0d0b; color: #ede8df; font-family: Archivo, Helvetica, Arial, sans-serif">
+    <h1 style="font-size: 32px; line-height: 36px">Sign in</h1>
+    <p style="color: #c9c3b8; font-size: 16px; line-height: 26px">
+      This link signs you in once.
+    </p>
+    <p>
+      <a
+        href="{{ .RedirectTo }}?token_hash={{ .TokenHash }}&type=email"
+        style="display: inline-block; padding: 16px 24px; background: #ff5a1f; color: #0d0d0b; font-weight: 700; text-decoration: none; border-radius: 2px"
+        >Sign in</a
+      >
+    </p>
+    <p style="color: #a39e93; font-size: 14px; line-height: 22px">
+      If you didn't ask for this, you can ignore it.
+    </p>
+  </body>
+</html>

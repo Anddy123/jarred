@@ -1,0 +1,269 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Trainer homepage</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&family=Big+Shoulders+Display:wght@700;800;900&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#0D0D0B}
+a{color:#EDE8DF;text-decoration:none}a:hover{color:#FFFFFF}
+.d{font-family:'Big Shoulders Display',sans-serif;text-transform:uppercase;line-height:0.9}
+.m{font-family:'JetBrains Mono',monospace;font-size:12px;letter-spacing:0.08em;text-transform:uppercase}
+summary{cursor:pointer;list-style:none}summary::-webkit-details-marker{display:none}
+:root{--eo:cubic-bezier(0.23,1,0.32,1)}
+.p{display:inline-block;transition:transform 160ms var(--eo),background-color 200ms ease,color 200ms ease,border-color 200ms ease}.p:active{transform:scale(0.97)}
+.c{transition:border-color 240ms ease,background-color 240ms ease}.ar{display:inline-block;transition:transform 220ms var(--eo)}
+@media (hover:hover) and (pointer:fine){.c:hover{border-color:#5A564E}.p:hover .ar{transform:translateX(4px)}nav a:hover{color:#FFFFFF}}
+@keyframes up{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+@keyframes ln{from{clip-path:inset(-20% -5% 100% -5%);transform:translateY(28px)}to{clip-path:inset(-20% -5% -20% -5%);transform:none}}
+@keyframes rv{from{clip-path:inset(100% 0 0 0)}to{clip-path:inset(0 0 0 0)}}
+@keyframes mq{to{transform:translateX(-50%)}}@keyframes pl{0%{box-shadow:0 0 0 0 rgba(61,220,132,0.5)}70%,100%{box-shadow:0 0 0 8px rgba(61,220,132,0)}}
+@keyframes gr{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+.in{animation:up 700ms var(--eo) both}.ln{display:block;animation:ln 900ms var(--eo) both}.rv{animation:rv 1100ms cubic-bezier(0.77,0,0.175,1) both}
+.mq{display:flex;width:max-content;animation:mq 38s linear infinite}.pl{animation:pl 2.4s ease-out infinite}
+@supports (animation-timeline:view()){.sr{animation:up linear both;animation-timeline:view();animation-range:entry 0% entry 30%}.gr{transform-origin:left;animation:gr linear both;animation-timeline:view();animation-range:entry 20% cover 45%}}
+details[open] p{animation:up 260ms var(--eo) both}
+@media (prefers-reduced-motion:reduce){.in,.ln,.rv,.sr,.mq,.pl,.gr,details[open] p{animation:none}.p:active{transform:none}}
+</style>
+</helmet>
+<div style="background:#0D0D0B;color:#EDE8DF;font-family:Archivo,sans-serif">
+
+<header style="border-bottom:1px solid #2A2A25">
+<div style="max-width:1280px;margin:0 auto;padding:16px clamp(20px,4vw,48px);display:flex;align-items:center;justify-content:space-between;gap:20px;flex-wrap:wrap">
+<a href="#top" class="d" style="font-size:30px;font-weight:900">[Brand]<span style="color:{{accent}}">.</span></a>
+<nav aria-label="Main" style="display:flex;gap:28px;flex-wrap:wrap;font-size:15px;font-weight:500">
+<a href="#train">Training</a><a href="#how">How it works</a><a href="#pricing">Pricing</a><a href="#results">Results</a>
+</nav>
+<div style="display:flex;gap:8px;align-items:center">
+<a href="Portal.dc.html" style="padding:13px 16px;font-size:15px;font-weight:500;color:#A39E93">Client login</a>
+<a href="Book.dc.html" class="p" style="padding:13px 20px;background:{{accent}};color:#0D0D0B;font-weight:700;font-size:15px;border-radius:2px">Book a session</a>
+</div>
+</div>
+</header>
+
+<section id="top" style="max-width:1280px;margin:0 auto;padding:clamp(48px,7vw,96px) clamp(20px,4vw,48px) 72px;display:flex;flex-wrap:wrap;gap:56px;align-items:flex-end">
+<div style="flex:1 1 560px;min-width:0">
+<p class="m in" style="margin:0 0 28px;color:{{accent}}">Personal training · Phoenix, AZ + online</p>
+<h1 class="d" style="margin:0;font-size:clamp(64px,9vw,144px);font-weight:900"><span class="ln" style="animation-delay:60ms">Train with</span><span class="ln" style="animation-delay:140ms">a plan.</span><span class="ln" style="animation-delay:220ms;color:{{accent}}">Not a guess.</span></h1>
+<p class="in" style="animation-delay:380ms;margin:32px 0 0;max-width:520px;font-size:19px;line-height:1.55;color:#C9C3B8">1:1 coaching in Phoenix and online programming built around your body, your schedule and your goal. Every client gets a written plan — and a coach who actually checks it.</p>
+<div class="in" style="animation-delay:460ms;display:flex;gap:12px;flex-wrap:wrap;margin-top:36px">
+<a href="Book.dc.html" class="p" style="padding:18px 28px;background:{{accent}};color:#0D0D0B;font-weight:700;font-size:17px;border-radius:2px">Book your first session <span class="ar">→</span></a>
+<a href="#pricing" class="p" style="padding:18px 28px;border:1px solid #3A3A33;font-weight:600;font-size:17px;border-radius:2px">See pricing</a>
+</div>
+<div class="in" style="animation-delay:560ms;display:flex;gap:40px;flex-wrap:wrap;margin-top:44px;padding-top:24px;border-top:1px solid #2A2A25">
+<div><div class="d" style="font-size:40px;font-weight:800">[X] yrs</div><div class="m" style="color:#A39E93;margin-top:8px">Coaching</div></div>
+<div><div class="d" style="font-size:40px;font-weight:800">[Cert]</div><div class="m" style="color:#A39E93;margin-top:8px">Certified</div></div>
+<div><div class="d" style="font-size:40px;font-weight:800">[X]+</div><div class="m" style="color:#A39E93;margin-top:8px">Clients trained</div></div>
+</div>
+</div>
+<div style="flex:1 1 400px;min-width:0;position:relative">
+<div class="rv" style="animation-delay:200ms"><div data-picture-slot style="width:100%;aspect-ratio:4 / 5;background:#1C1C18;display:flex;align-items:center;justify-content:center;color:#8A857B;font-size:14px">Trainer coaching a client</div></div>
+<div class="in" style="animation-delay:900ms;position:absolute;left:0;bottom:24px;background:#0D0D0B;border:1px solid #2A2A25;padding:14px 18px;display:flex;align-items:center;gap:12px">
+<span aria-hidden="true" class="pl" style="width:8px;height:8px;border-radius:50%;background:#3DDC84"></span>
+<div><div class="m" style="color:#A39E93">Next open slot</div><div style="font-weight:600;font-size:16px;margin-top:4px">Tue · 5:30 AM · In-person</div></div>
+</div>
+</div>
+</section>
+
+<div style="background:{{accent}};color:#0D0D0B;overflow:hidden">
+<div class="d mq" style="padding:18px 0;font-size:26px;font-weight:800;white-space:nowrap">
+<div style="display:flex;gap:36px;padding-right:36px"><span>Strength</span><span aria-hidden="true">/</span><span>Fat loss</span><span aria-hidden="true">/</span><span>Mobility</span><span aria-hidden="true">/</span><span>Sport performance</span><span aria-hidden="true">/</span><span>5 AM sessions — beat the heat</span><span aria-hidden="true">/</span></div>
+<div aria-hidden="true" style="display:flex;gap:36px;padding-right:36px"><span>Strength</span><span>/</span><span>Fat loss</span><span>/</span><span>Mobility</span><span>/</span><span>Sport performance</span><span>/</span><span>5 AM sessions — beat the heat</span><span>/</span></div>
+</div>
+</div>
+
+<section id="train" style="max-width:1280px;margin:0 auto;padding:112px clamp(20px,4vw,48px) 0">
+<div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:24px;margin-bottom:48px">
+<h2 class="d sr"style="margin:0;font-size:clamp(48px,6vw,88px);font-weight:900">Three ways<br>to train</h2>
+<p style="margin:0;max-width:420px;font-size:17px;line-height:1.6;color:#A39E93">Pick the level of coaching you need. You can switch any time — your plan and history come with you.</p>
+</div>
+<div class="sr" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px">
+<div class="c" style="border:1px solid #2A2A25;padding:32px;display:flex;flex-direction:column;gap:20px">
+<span class="m" style="color:#A39E93">01 — In-person</span>
+<h3 class="d" style="margin:0;font-size:44px;font-weight:800">1:1 Training</h3>
+<p style="margin:0;font-size:16px;line-height:1.6;color:#C9C3B8">Hands-on coaching at [Gym name]. Form, load and pace dialed in every rep.</p>
+<ul style="margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:10px;font-size:15px">
+<li><span style="color:{{accent}}">+</span>  60-minute private sessions</li>
+<li><span style="color:{{accent}}">+</span>  Written program in your portal</li>
+<li><span style="color:{{accent}}">+</span>  Early-morning and evening slots</li>
+</ul>
+<div style="margin-top:auto;padding-top:20px;border-top:1px solid #2A2A25;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
+<div><span class="m" style="color:#A39E93">From</span> <span style="font-size:22px;font-weight:700">[Price]</span><span style="color:#A39E93"> /session</span></div>
+<a href="Book.dc.html" class="p" style="font-weight:700;color:{{accent}};padding:12px 0">Book <span class="ar">→</span></a>
+</div>
+</div>
+<div style="border:1px solid {{accent}};background:#161613;padding:32px;display:flex;flex-direction:column;gap:20px">
+<div style="display:flex;justify-content:space-between;gap:12px"><span class="m" style="color:#A39E93">02 — Small group</span><span class="m" style="color:#0D0D0B;background:{{accent}};padding:4px 8px">Best value</span></div>
+<h3 class="d" style="margin:0;font-size:44px;font-weight:800">Semi-Private</h3>
+<p style="margin:0;font-size:16px;line-height:1.6;color:#C9C3B8">Train with 2–4 people at the same level. Same coaching, split cost, built-in accountability.</p>
+<ul style="margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:10px;font-size:15px">
+<li><span style="color:{{accent}}">+</span>  Bring a friend or join a group</li>
+<li><span style="color:{{accent}}">+</span>  Individual plan for each person</li>
+<li><span style="color:{{accent}}">+</span>  Session packs at a lower rate</li>
+</ul>
+<div style="margin-top:auto;padding-top:20px;border-top:1px solid #2A2A25;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
+<div><span class="m" style="color:#A39E93">From</span> <span style="font-size:22px;font-weight:700">[Price]</span><span style="color:#A39E93"> /person</span></div>
+<a href="Book.dc.html" class="p" style="font-weight:700;color:{{accent}};padding:12px 0">Book <span class="ar">→</span></a>
+</div>
+</div>
+<div class="c" style="border:1px solid #2A2A25;padding:32px;display:flex;flex-direction:column;gap:20px">
+<span class="m" style="color:#A39E93">03 — Anywhere</span>
+<h3 class="d" style="margin:0;font-size:44px;font-weight:800">Online Coaching</h3>
+<p style="margin:0;font-size:16px;line-height:1.6;color:#C9C3B8">Your program on your phone, wherever you train. Log sets, send form videos, get adjustments weekly.</p>
+<ul style="margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:10px;font-size:15px">
+<li><span style="color:{{accent}}">+</span>  Custom weekly programming</li>
+<li><span style="color:{{accent}}">+</span>  Form-check video reviews</li>
+<li><span style="color:{{accent}}">+</span>  Weekly check-in with your coach</li>
+</ul>
+<div style="margin-top:auto;padding-top:20px;border-top:1px solid #2A2A25;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
+<div><span style="font-size:22px;font-weight:700">[Price]</span><span style="color:#A39E93"> /month</span></div>
+<a href="Book.dc.html" class="p" style="font-weight:700;color:{{accent}};padding:12px 0">Start <span class="ar">→</span></a>
+</div>
+</div>
+</div>
+</section>
+
+<section id="how" style="max-width:1280px;margin:0 auto;padding:128px clamp(20px,4vw,48px) 0">
+<p class="m" style="margin:0 0 16px;color:{{accent}}">How it works</p>
+<h2 class="d sr"style="margin:0 0 56px;font-size:clamp(48px,6vw,88px);font-weight:900">Booked in two minutes.<br>Results in twelve weeks.</h2>
+<ol class="sr" style="margin:0;padding:0;list-style:none;display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:0;border-top:1px solid #2A2A25">
+<li style="padding:32px 28px 0 0;border-right:1px solid #2A2A25"><div class="d" style="font-size:96px;font-weight:900;color:transparent;-webkit-text-stroke:1.5px #5A564E">01</div><h3 style="margin:20px 0 10px;font-size:20px;font-weight:700">Book online</h3><p style="margin:0 16px 0 0;font-size:15px;line-height:1.6;color:#A39E93">Pick a service and a time that works. Pay up front — no back-and-forth texting.</p></li>
+<li style="padding:32px 28px 0;border-right:1px solid #2A2A25"><div class="d" style="font-size:96px;font-weight:900;color:transparent;-webkit-text-stroke:1.5px #5A564E">02</div><h3 style="margin:20px 0 10px;font-size:20px;font-weight:700">Assessment</h3><p style="margin:0;font-size:15px;line-height:1.6;color:#A39E93">First session: movement screen, goals, injury history and baseline lifts.</p></li>
+<li style="padding:32px 28px 0;border-right:1px solid #2A2A25"><div class="d" style="font-size:96px;font-weight:900;color:transparent;-webkit-text-stroke:1.5px #5A564E">03</div><h3 style="margin:20px 0 10px;font-size:20px;font-weight:700">Get your plan</h3><p style="margin:0;font-size:15px;line-height:1.6;color:#A39E93">Your program lands in your client portal, laid out week by week.</p></li>
+<li style="padding:32px 0 0 28px"><div class="d" style="font-size:96px;font-weight:900;color:{{accent}}">04</div><h3 style="margin:20px 0 10px;font-size:20px;font-weight:700">Train &amp; track</h3><p style="margin:0;font-size:15px;line-height:1.6;color:#A39E93">Log every set. Your coach reviews the numbers and adjusts every week.</p></li>
+</ol>
+</section>
+
+<section style="max-width:1280px;margin:0 auto;padding:128px clamp(20px,4vw,48px) 0">
+<div style="background:#161613;border:1px solid #2A2A25;padding:clamp(28px,5vw,64px);display:flex;flex-wrap:wrap;gap:56px;align-items:center">
+<div style="flex:1 1 440px;min-width:0">
+<p class="m" style="margin:0 0 16px;color:{{accent}}">Client portal</p>
+<h2 class="d sr"style="margin:0;font-size:clamp(44px,5vw,72px);font-weight:900">Your program.<br>In your pocket.</h2>
+<p style="margin:24px 0 32px;font-size:17px;line-height:1.6;color:#C9C3B8;max-width:460px">No PDFs, no spreadsheets. Open the portal at the gym and today's workout is waiting — sets, reps, weights and video cues.</p>
+<ul style="margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:14px;font-size:16px">
+<li style="display:flex;gap:12px"><span class="m" style="color:{{accent}};padding-top:3px">→</span>Log weights and see your PRs climb</li>
+<li style="display:flex;gap:12px"><span class="m" style="color:{{accent}};padding-top:3px">→</span>Book and reschedule sessions yourself</li>
+<li style="display:flex;gap:12px"><span class="m" style="color:{{accent}};padding-top:3px">→</span>Track sessions left in your pack</li>
+</ul>
+</div>
+<div style="flex:1 1 380px;min-width:0;background:#0D0D0B;border:1px solid #2A2A25;padding:28px">
+<div style="display:flex;justify-content:space-between;align-items:baseline;gap:12px"><span class="m" style="color:#A39E93">Week 3 · Day 2</span><span class="m" style="color:{{accent}}">2 / 4 done</span></div>
+<div class="d" style="font-size:36px;font-weight:800;margin:12px 0 20px">Lower body — Strength</div>
+<div style="height:4px;background:#2A2A25;margin-bottom:8px"><div class="gr" style="width:50%;height:4px;background:{{accent}}"></div></div>
+<div style="display:flex;flex-direction:column">
+<div style="display:flex;justify-content:space-between;gap:12px;padding:16px 0;border-bottom:1px solid #2A2A25"><span style="font-weight:600">Back squat</span><span class="m" style="color:#A39E93">4 × 6 · 185 lb ✓</span></div>
+<div style="display:flex;justify-content:space-between;gap:12px;padding:16px 0;border-bottom:1px solid #2A2A25"><span style="font-weight:600">Romanian deadlift</span><span class="m" style="color:#A39E93">3 × 8 · 135 lb ✓</span></div>
+<div style="display:flex;justify-content:space-between;gap:12px;padding:16px 0;border-bottom:1px solid #2A2A25"><span style="font-weight:600">Walking lunge</span><span class="m" style="color:#EDE8DF">3 × 12 · 40 lb</span></div>
+<div style="display:flex;justify-content:space-between;gap:12px;padding:16px 0"><span style="font-weight:600">Plank</span><span class="m" style="color:#EDE8DF">3 × 45 s</span></div>
+</div>
+</div>
+</div>
+</section>
+
+<section id="results" style="max-width:1280px;margin:0 auto;padding:128px clamp(20px,4vw,48px) 0">
+<div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:24px;margin-bottom:48px">
+<h2 class="d sr"style="margin:0;font-size:clamp(48px,6vw,88px);font-weight:900">Real clients.<br><span style="color:{{accent}}">Real numbers.</span></h2>
+<p style="margin:0;max-width:380px;font-size:15px;line-height:1.6;color:#A39E93">Swap in real client photos and quotes, with permission. Specific results beat adjectives.</p>
+</div>
+<div class="sr" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px">
+<figure class="c" style="margin:0;border:1px solid #2A2A25">
+<div data-picture-slot style="width:100%;aspect-ratio:4 / 3;background:#1C1C18;display:flex;align-items:center;justify-content:center;color:#8A857B;font-size:14px">Client photo</div>
+<div style="padding:28px"><div class="d" style="font-size:40px;font-weight:800;color:{{accent}}">[Result]</div><blockquote style="margin:14px 0 20px;font-size:17px;line-height:1.55">“[Client quote — one or two sentences in their words.]”</blockquote><figcaption class="m" style="color:#A39E93">[Client name] · [Program]</figcaption></div>
+</figure>
+<figure class="c" style="margin:0;border:1px solid #2A2A25">
+<div data-picture-slot style="width:100%;aspect-ratio:4 / 3;background:#1C1C18;display:flex;align-items:center;justify-content:center;color:#8A857B;font-size:14px">Client photo</div>
+<div style="padding:28px"><div class="d" style="font-size:40px;font-weight:800;color:{{accent}}">[Result]</div><blockquote style="margin:14px 0 20px;font-size:17px;line-height:1.55">“[Client quote — one or two sentences in their words.]”</blockquote><figcaption class="m" style="color:#A39E93">[Client name] · [Program]</figcaption></div>
+</figure>
+<figure class="c" style="margin:0;border:1px solid #2A2A25">
+<div data-picture-slot style="width:100%;aspect-ratio:4 / 3;background:#1C1C18;display:flex;align-items:center;justify-content:center;color:#8A857B;font-size:14px">Client photo</div>
+<div style="padding:28px"><div class="d" style="font-size:40px;font-weight:800;color:{{accent}}">[Result]</div><blockquote style="margin:14px 0 20px;font-size:17px;line-height:1.55">“[Client quote — one or two sentences in their words.]”</blockquote><figcaption class="m" style="color:#A39E93">[Client name] · [Program]</figcaption></div>
+</figure>
+</div>
+</section>
+
+<section style="max-width:1280px;margin:0 auto;padding:128px clamp(20px,4vw,48px) 0;display:flex;flex-wrap:wrap;gap:56px;align-items:center">
+<div data-picture-slot style="flex:1 1 380px;aspect-ratio:1 / 1;background:#1C1C18;display:flex;align-items:center;justify-content:center;color:#8A857B;font-size:14px">Coach portrait</div>
+<div style="flex:1 1 480px;min-width:0">
+<p class="m" style="margin:0 0 16px;color:{{accent}}">Meet your coach</p>
+<h2 class="d sr"style="margin:0;font-size:clamp(48px,6vw,88px);font-weight:900">[Trainer name]</h2>
+<p style="margin:24px 0 0;font-size:18px;line-height:1.65;color:#C9C3B8">[Two or three sentences: who you train, why you started, and what makes your approach different. Write it in first person — clients are hiring a person, not a gym.]</p>
+<div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:32px">
+<span class="m" style="border:1px solid #3A3A33;padding:10px 14px">[Certification]</span>
+<span class="m" style="border:1px solid #3A3A33;padding:10px 14px">[Specialty]</span>
+<span class="m" style="border:1px solid #3A3A33;padding:10px 14px">CPR / AED</span>
+<span class="m" style="border:1px solid #3A3A33;padding:10px 14px">Phoenix, AZ</span>
+</div>
+</div>
+</section>
+
+<section id="pricing" style="max-width:1280px;margin:0 auto;padding:128px clamp(20px,4vw,48px) 0">
+<p class="m" style="margin:0 0 16px;color:{{accent}}">Pricing</p>
+<h2 class="d sr"style="margin:0 0 48px;font-size:clamp(48px,6vw,88px);font-weight:900">Simple, upfront pricing</h2>
+<div class="sr" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:16px">
+<div class="c" style="border:1px solid #2A2A25;padding:28px;display:flex;flex-direction:column;gap:16px">
+<span class="m" style="color:#A39E93">Single session</span>
+<div class="d" style="font-size:56px;font-weight:900">[Price]</div>
+<p style="margin:0;font-size:15px;line-height:1.55;color:#A39E93">One 60-minute 1:1 session. Great for a first assessment.</p>
+<a href="Book.dc.html" class="p" style="margin-top:auto;text-align:center;padding:15px;border:1px solid #3A3A33;font-weight:700;border-radius:2px">Book one</a>
+</div>
+<div style="border:1px solid {{accent}};background:#161613;padding:28px;display:flex;flex-direction:column;gap:16px">
+<div style="display:flex;justify-content:space-between;gap:8px"><span class="m" style="color:#A39E93">8-session pack</span><span class="m" style="color:{{accent}}">Most popular</span></div>
+<div class="d" style="font-size:56px;font-weight:900">[Price]</div>
+<p style="margin:0;font-size:15px;line-height:1.55;color:#A39E93">[Price] per session. Two sessions a week for a month — the sweet spot for results.</p>
+<a href="Book.dc.html" class="p" style="margin-top:auto;text-align:center;padding:15px;background:{{accent}};color:#0D0D0B;font-weight:700;border-radius:2px">Buy pack</a>
+</div>
+<div class="c" style="border:1px solid #2A2A25;padding:28px;display:flex;flex-direction:column;gap:16px">
+<span class="m" style="color:#A39E93">Semi-private pack</span>
+<div class="d" style="font-size:56px;font-weight:900">[Price]</div>
+<p style="margin:0;font-size:15px;line-height:1.55;color:#A39E93">Per person, groups of 2–4. Sold in packs of [X] sessions.</p>
+<a href="Book.dc.html" class="p" style="margin-top:auto;text-align:center;padding:15px;border:1px solid #3A3A33;font-weight:700;border-radius:2px">Buy pack</a>
+</div>
+<div class="c" style="border:1px solid #2A2A25;padding:28px;display:flex;flex-direction:column;gap:16px">
+<span class="m" style="color:#A39E93">Online coaching</span>
+<div class="d" style="font-size:56px;font-weight:900">[Price]<span style="font-size:24px;color:#A39E93">/mo</span></div>
+<p style="margin:0;font-size:15px;line-height:1.55;color:#A39E93">Monthly subscription. Cancel any time from your portal.</p>
+<a href="Book.dc.html" class="p" style="margin-top:auto;text-align:center;padding:15px;border:1px solid #3A3A33;font-weight:700;border-radius:2px">Subscribe</a>
+</div>
+</div>
+<p style="margin:20px 0 0;font-size:14px;color:#8A857B">Packs expire [X] days after purchase · [24]-hour cancellation policy · Secure checkout by Stripe</p>
+</section>
+
+<section style="max-width:1280px;margin:0 auto;padding:128px clamp(20px,4vw,48px) 0;display:flex;flex-wrap:wrap;gap:48px">
+<h2 class="d sr"style="flex:1 1 320px;margin:0;font-size:clamp(48px,6vw,88px);font-weight:900">Questions</h2>
+<div style="flex:2 1 560px;min-width:0;border-top:1px solid #2A2A25">
+<details style="border-bottom:1px solid #2A2A25;padding:24px 0"><summary style="font-size:19px;font-weight:600;display:flex;justify-content:space-between;gap:16px">Do I need to be in shape to start?<span style="color:{{accent}}">+</span></summary><p style="margin:16px 0 0;font-size:16px;line-height:1.6;color:#A39E93">No. Your first session is an assessment, and the plan starts from where you are today.</p></details>
+<details style="border-bottom:1px solid #2A2A25;padding:24px 0"><summary style="font-size:19px;font-weight:600;display:flex;justify-content:space-between;gap:16px">Where do in-person sessions happen?<span style="color:{{accent}}">+</span></summary><p style="margin:16px 0 0;font-size:16px;line-height:1.6;color:#A39E93">At [Gym name] in [Area], Phoenix. Parking is [details].</p></details>
+<details style="border-bottom:1px solid #2A2A25;padding:24px 0"><summary style="font-size:19px;font-weight:600;display:flex;justify-content:space-between;gap:16px">What if I need to cancel?<span style="color:{{accent}}">+</span></summary><p style="margin:16px 0 0;font-size:16px;line-height:1.6;color:#A39E93">Reschedule or cancel from your portal up to [24] hours before. Later cancellations use the session.</p></details>
+<details style="border-bottom:1px solid #2A2A25;padding:24px 0"><summary style="font-size:19px;font-weight:600;display:flex;justify-content:space-between;gap:16px">How does online coaching work?<span style="color:{{accent}}">+</span></summary><p style="margin:16px 0 0;font-size:16px;line-height:1.6;color:#A39E93">You get a weekly program in the portal, log each workout, upload form videos, and check in with your coach every week.</p></details>
+</div>
+</section>
+
+<section style="margin-top:128px;background:{{accent}};color:#0D0D0B">
+<div style="max-width:1280px;margin:0 auto;padding:clamp(56px,8vw,112px) clamp(20px,4vw,48px);display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:32px">
+<h2 class="d sr"style="margin:0;font-size:clamp(56px,8vw,128px);font-weight:900;max-width:900px">The hardest session to book is the first one.</h2>
+<a href="Book.dc.html" class="p" style="padding:20px 32px;background:#0D0D0B;color:#EDE8DF;font-weight:700;font-size:18px;border-radius:2px">Book now <span class="ar">→</span></a>
+</div>
+</section>
+
+<footer style="max-width:1280px;margin:0 auto;padding:48px clamp(20px,4vw,48px);display:flex;flex-wrap:wrap;justify-content:space-between;gap:24px;font-size:14px;color:#A39E93">
+<div><div class="d" style="font-size:26px;font-weight:900;color:#EDE8DF">[Brand]<span style="color:{{accent}}">.</span></div><div style="margin-top:8px">Personal training · Phoenix, AZ</div></div>
+<div style="display:flex;gap:24px;flex-wrap:wrap;align-items:center"><a href="#pricing" style="color:#A39E93">Pricing</a><a href="Portal.dc.html" style="color:#A39E93">Client login</a><a href="#top" style="color:#A39E93">Instagram</a><a href="#top" style="color:#A39E93">Privacy</a><span>© 2026 [Brand]</span></div>
+</footer>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#FF5A1F","options":["#FF5A1F","#E8FF3A","#4DA3FF","#F2B134"]},"$preview":{"width":1440,"height":6700}}'>
+class Component extends DCLogic {
+renderVals() {
+return { accent: this.props.accent ?? '#FF5A1F' };
+}
+}
+</script>
+</body>
+</html>

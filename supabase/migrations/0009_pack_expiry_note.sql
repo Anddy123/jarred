@@ -1,0 +1,1 @@
+ALTER TABLE "site_content" ADD COLUMN "pack_expiry_note" text DEFAULT 'Packs expire {days} days after purchase' NOT NULL;
